@@ -5,7 +5,16 @@ const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 ctx.scale(2,2);
 ctx.imageSmoothingQuality='high';
 const files=['ui/title','ui/heart','ui/pause','field/village','field/fort','field/cover','field/splash','player/ready','player/release','player/ball'];
-const cast=['penguin','grandma','santa'];
+// One hit per opponent. Offsets keep the existing windup timing for each wave.
+const roster={
+ P:{who:'penguin',offset:0},
+ R:{who:'reindeer',offset:0},
+ M:{who:'snowman',offset:0},
+ G:{who:'grandma',offset:-.23},
+ E:{who:'rivalelf',offset:-.23},
+ S:{who:'santa',offset:-.32}
+};
+const cast=Object.values(roster).map(opponent=>opponent.who);
 for(const who of cast) for(const pose of ['peek','windup','throw']) files.push('cast/'+who+'-'+pose);
 const images={};
 function preload(name){
@@ -23,25 +32,25 @@ const forts=[
  [103,565,213,'left'],[407,644,246,'right']
 ].map(([x,y,w,lane])=>({x,y,w,lane,cy:y-w*.45}));
 // Each entry is one simultaneous wave. Locations change on every appearance.
-// P = penguin, G = Grandma, S = Santa. Each opponent takes one hit.
+// Introduce all three new faces by round two and save Santa for the finale.
 const modes={
  nice:{
   name:'Nice List',first:4.5,cover:.85,cooldown:1.12,retreat:1.5,gap:.27,
-  waves:[['P','P','P'],['G','P','G','P'],['P','G','P','G','P'],['G','P','G','P','G','P'],['P','G','P','G','S']],
-  tips:['','Watch Grandma’s arm!','Aim for the mittens!','Here comes more snow!','Santa’s joining in!'],
+  waves:[['P','R','M'],['G','P','E','R'],['M','G','R','E','P'],['G','M','E','P','G','R'],['M','E','R','G','S']],
+  tips:['','Watch Grandma’s arm!','Watch for snowballs!','Here comes more snow!','Santa’s joining in!'],
   // Throw delay, flight time, aim tolerance (radians), player reload.
   tuning:[[3.1,1.45,.245,.34],[2.9,1.38,.235,.34],[2.65,1.32,.23,.34],[2.45,1.25,.225,.34],[2.2,1.2,.225,.34]]
  },
  naughty:{
   name:'Naughty List',first:3.6,cover:.68,cooldown:1.05,retreat:1.05,gap:.19,
-  waves:[['P','P','P'],['G','P','GP'],['PG','P','GP'],['GP','PG','GP'],['PG','SPG']],
+  waves:[['P','R','M'],['G','P','ER'],['MG','R','EP'],['GM','RE','GP'],['ME','SPG']],
   tips:['','Watch Grandma’s arm!','Duck late to block both!','Faster volleys!','Santa’s joining in!'],
   tuning:[[2.15,1.26,.195,.40],[1.78,1.11,.16,.45],[1.45,1.02,.137,.49],[1.2,.95,.12,.52],[1.03,.92,.105,.54]]
  },
  apocalypse:{
   name:'Christmas Apocalypse',first:2.3,cover:.53,cooldown:1.04,retreat:.82,gap:.10,
-  waves:[['P','GP'],['GP','PG'],['PG','GPG'],['PGP','GPG'],['GP','SPG']],
-  tips:['','Grandma throws first!','Three at once!','Time your ducks!','Santa’s joining in!'],
+  waves:[['P','GR'],['EM','PG'],['RG','EMG'],['MER','GPE'],['EM','SPG']],
+  tips:['','Watch the rival elf!','Three at once!','Time your ducks!','Santa’s joining in!'],
   tuning:[[1.4,1.04,.145,.49],[1.2,.96,.13,.52],[1.06,.91,.11,.54],[.96,.85,.095,.55],[.9,.79,.085,.56]]
  }
 };
@@ -122,15 +131,14 @@ function spawnWave(){
  // Stagger launches just enough that a late duck can stop a whole volley.
  const delay=first?mode.first:rule().delay+(Math.random()-.5)*.18;
  for(const id of group){
-  const who={P:'penguin',G:'grandma',S:'santa'}[id];
+  const {who,offset}=roster[id];
   // Avoid putting two opponents almost directly in line for the same flick.
   const choices=forts.filter(f=>!used.has(f.lane));
   const options=choices.filter(f=>f!==previousFort);
   const f=first?forts[2]:random(options.length?options:choices);
   used.add(f.lane);
   previousFort=f;
-  const adjustment=who==='grandma'?-.23:who==='santa'?-.32:0;
-  const fire=time+delay+adjustment;
+  const fire=time+delay+offset;
   foes.push({id,who,f,born:time,fire,threw:false});
  }
  volleys++;
