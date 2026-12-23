@@ -7,7 +7,7 @@
 <meta name="description" content="An RDG Interactive Christmas Special. Bring mittens.">
 <title>Snowball Apocalypse • RDG Interactive</title>
 <link rel="icon" href="./assets/ui/heart.webp">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
 <main aria-label="Snowball Apocalypse">
@@ -17,18 +17,37 @@
 <button class="sound" aria-label="Sound" aria-pressed="true"></button>
 <img class="brand" src="./assets/ui/rdg.webp" alt="RDG Interactive">
 </section>
+<section id="levels" aria-labelledby="choose" hidden>
+  <h1 id="choose">Choose your difficulty</h1>
+  <p>You’re Santa’s newest elf!</p>
+  <button id="nice" class="difficulty">
+    <img src="./assets/cast/penguin-peek.webp" alt="">
+    <span><strong>Nice List</strong><small>Easy • One at a time</small></span>
+  </button>
+  <button id="naughty" class="difficulty">
+    <img src="./assets/cast/grandma-windup.webp" alt="">
+    <span><strong>Naughty List</strong><small>Normal • Watch for pairs</small></span>
+  </button>
+  <button id="apocalypse" class="difficulty">
+    <img src="./assets/cast/santa-windup.webp" alt="">
+    <span><strong>Christmas Apocalypse</strong><small>Hard • Fast triple attacks</small></span>
+  </button>
+  <button id="back" class="link">‹ Back to title</button>
+</section>
 <button id="pause" aria-label="Pause" hidden><img src="./assets/ui/pause.webp" alt=""></button>
 <section id="dialog" hidden>
 <div class="card">
+<div id="modeName"></div>
 <h1 id="heading"></h1>
 <div id="message"></div>
 <button id="again">Resume</button>
+<button id="change" class="link" hidden>Change difficulty</button>
 <button id="toggle" class="link">Sound on</button>
 <button id="menu" class="link">Title screen</button>
 </div>
 </section>
 <div id="status" role="status"></div>
 </main>
-<script src="./game.js"></script>
+<script src="./game.js?v=3"></script>
 </body>
 </html>

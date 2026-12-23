@@ -12,16 +12,48 @@ function preload(name){
   let img=images[name.split('/')[1]]=new Image();
   return new Promise((ok,fail)=>{
     img.onload=ok;img.onerror=()=>fail(name);
-    img.src='./assets/'+name+'.webp';
+    img.src='./assets/'+name+'.webp'+(name==='ui/title'?'?v=3':'');
   });
 }
 const clamp=v=>Math.max(0,Math.min(v,1));
 const random=list=>list[Math.floor(Math.random()*list.length)];
 const stamp=(key,x,y,w,h=w)=>ctx.drawImage(images[key],x-w/2,y-h/2,w,h);
-const forts=[[119,266,105],[278,333,160],[427,434,184],[103,565,213],[407,644,246]].map(([x,y,w])=>({x,y,w,cy:y-w*.45}));
-const rounds=[3,4,5,6,5];
+const forts=[
+ [119,266,105,'left'],[278,333,160,'center'],[427,434,184,'right'],
+ [103,565,213,'left'],[407,644,246,'right']
+].map(([x,y,w,lane])=>({x,y,w,lane,cy:y-w*.45}));
+// Each entry is one simultaneous wave. Locations change on every appearance.
+// P = penguin, G = Grandma, S = Santa. Each opponent takes one hit.
+const modes={
+ nice:{
+  name:'Nice List',first:4.5,cover:.85,cooldown:1.12,retreat:1.5,gap:.27,
+  waves:[['P','P','P'],['G','P','G','P'],['P','G','P','G','P'],['G','P','G','P','G','P'],['P','G','P','G','S']],
+  tips:['','Watch Grandma’s arm!','Aim for the mittens!','Here comes more snow!','Santa’s joining in!'],
+  // Throw delay, flight time, aim tolerance (radians), player reload.
+  tuning:[[3.1,1.45,.245,.34],[2.9,1.38,.235,.34],[2.65,1.32,.23,.34],[2.45,1.25,.225,.34],[2.2,1.2,.225,.34]]
+ },
+ naughty:{
+  name:'Naughty List',first:3.6,cover:.68,cooldown:1.05,retreat:1.05,gap:.19,
+  waves:[['P','P','P'],['G','P','GP'],['PG','P','GP'],['GP','PG','GP'],['PG','SPG']],
+  tips:['','Watch Grandma’s arm!','Duck late to block both!','Faster volleys!','Santa’s joining in!'],
+  tuning:[[2.15,1.26,.195,.40],[1.78,1.11,.16,.45],[1.45,1.02,.137,.49],[1.2,.95,.12,.52],[1.03,.92,.105,.54]]
+ },
+ apocalypse:{
+  name:'Christmas Apocalypse',first:2.3,cover:.53,cooldown:1.04,retreat:.82,gap:.10,
+  waves:[['P','GP'],['GP','PG'],['PG','GPG'],['PGP','GPG'],['GP','SPG']],
+  tips:['','Grandma throws first!','Three at once!','Time your ducks!','Santa’s joining in!'],
+  tuning:[[1.4,1.04,.145,.49],[1.2,.96,.13,.52],[1.06,.91,.11,.54],[.96,.85,.095,.55],[.9,.79,.085,.56]]
+ }
+};
+for(const m of Object.values(modes)){
+ m.rules=m.tuning.map(([delay,flight,assist,reload])=>({delay,flight,assist,reload}));
+}
+let mode=modes.naughty;
+const rule=()=>mode.rules[level-1];
+let wave,pending=[],previousFort,volleys=0;
+const playerRole='elf';
 const flakes=Array.from({length:64},()=>[Math.random()*540,Math.random()*960,Math.random()*1.45+.4]);
-let state='loading',time=0,clock=0,life,level,points,cleared,next,foes=[],shots=[],bursts=[],aim,reload,duck,cool,grace,banner,showHint,modalAt;
+let state='loading',time=0,clock=0,life,level,points,next,foes=[],shots=[],bursts=[],aim,reload,duck,cool,grace,banner,showHint,modalAt;
 let sound=true,ac;
 function wake(){
   try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});}catch{}
@@ -43,22 +75,24 @@ audioIcon();
 $('toggle').onclick=document.querySelector('.sound').onclick=()=>{wake();sound=!sound;audioIcon();chime(990)};
 function setState(s){
  state=s;aim=null;
- $('home').hidden=s!=='home';$('pause').hidden=s!=='game';
+ $('levels').hidden=s!=='choose';$('home').hidden=s!=='home';$('pause').hidden=s!=='game';
  $('dialog').hidden=!['pause','end'].includes(s);
+ $('change').hidden=s!=='end';$('modeName').textContent=mode.name;
 }
 function start(){
  wake();bell();time=0;modalAt=null;points=0;life=3;level=0;showHint=true;
  nextRound();setState('game');
 }
 function nextRound(){
- level++;cleared=0;foes=[];shots=[];bursts=[];aim=null;
- grace=cool=duck=reload=0;banner=time+1.2;next=time+.4;
+ level++;foes=[];shots=[];bursts=[];aim=null;
+ wave=0;pending=[];previousFort=null;volleys=0;
+ grace=cool=duck=reload=0;banner=time+1.08;next=time+(level===1 ? .42 : 1.12);
  $('status').textContent='Round '+level;
 }
 function pause(){
  if(state!=='game')return;
  setState('pause');$('heading').textContent='Time out!';
- $('message').textContent='Flick up from the ball to throw.\nTap your snow wall to duck.\nThree hits end the fight.';
+ $('message').textContent='You’re Santa’s newest '+playerRole+'.\nFlick up to throw. Tap the wall to duck.\nA raised snowball means trouble.\nThree hits end the fight.';
  $('again').textContent='Resume';
 }
 function end(win){
@@ -66,18 +100,41 @@ function end(win){
  $('message').textContent=(win?'You won the snowball fight!':'You got snowed in!')+'\n'+points.toLocaleString('en-US')+' points\n\nI wish we could all be outside throwing snowballs together. This is the next best thing.\n\nWith love, Russell';
  $('again').textContent='Play again';bell();
 }
-$('play').onclick=start;$('pause').onclick=pause;
+function chooseMode(){
+ setState('choose');
+ $('status').textContent='Choose your difficulty';
+}
+$('play').onclick=chooseMode;
+$('change').onclick=chooseMode;
+$('back').onclick=()=>setState('home');
+for(const [id,preset] of Object.entries(modes)){
+ $(id).onclick=()=>{mode=preset;start()};
+}
+$('pause').onclick=pause;
 $('again').onclick=()=>state==='pause'?setState('game'):start();
 $('menu').onclick=()=>setState('home');
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state==='pause')setState('game');else pause()}});
-function spawn(){
- const options=forts.filter(f=>!foes.some(a=>a.f===f));
- const f=level===1&&cleared===0?forts[2]:random(options);
- const last=level===5&&cleared+foes.length===rounds[4]-1;
- const who=last?'santa':level===1?'penguin':random(cast.slice(0,2));
- const a={f,who,born:time,fire:time+(level===1&&cleared===0?4.5:3.05-.285*level),threw:false};
- foes.push(a);next=time+2.05-level*.21;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state==='choose')setState('home');else if(state==='pause')setState('game');else pause()}});
+function spawnWave(){
+ const group=pending.length?pending.splice(0):[...mode.waves[level-1][wave++]];
+ const first=level===1&&volleys===0;
+ const used=new Set();
+ // Stagger launches just enough that a late duck can stop a whole volley.
+ const delay=first?mode.first:rule().delay+(Math.random()-.5)*.18;
+ for(const id of group){
+  const who={P:'penguin',G:'grandma',S:'santa'}[id];
+  // Avoid putting two opponents almost directly in line for the same flick.
+  const choices=forts.filter(f=>!used.has(f.lane));
+  const options=choices.filter(f=>f!==previousFort);
+  const f=first?forts[2]:random(options.length?options:choices);
+  used.add(f.lane);
+  previousFort=f;
+  const adjustment=who==='grandma'?-.23:who==='santa'?-.32:0;
+  const fire=time+delay+adjustment;
+  foes.push({id,who,f,born:time,fire,threw:false});
+ }
+ volleys++;
+ next=Infinity;
 }
 function splash(x,y,w,word=''){bursts.push({x,y,w,word,t:time})}
 function tick(dt){
@@ -90,31 +147,31 @@ function tick(dt){
   return;
  }
  foes=foes.filter(a=>a.down==null||time<a.down+.27);
- if(cleared===rounds[level-1]){
-  shots=[];modalAt=time+.68;return;
+ // Resolve every airborne snowball, even when the last target is already down.
+ if(!foes.length&&!shots.some(s=>s.from)){
+  if(!pending.length&&wave===mode.waves[level-1].length){modalAt=time+.42;return}
+  if(next===Infinity)next=time+mode.gap;
+  if(time>=next)spawnWave();
  }
- const active=foes.filter(a=>a.down==null);
- if(time>=next&&active.length<(level<3?1:level===5?3:2)&&active.length+cleared<rounds[level-1])spawn();
  for(const a of foes){
   if(a.down!=null)continue;
   if(time>=a.fire&&!a.threw){
    a.threw=true;chime(385,.035,.2,0,195);
-   shots.push({from:a,start:time,dur:1.42-level*.09,x:a.f.x,y:a.f.cy,tx:270,ty:825});
+   shots.push({from:a,start:time,dur:rule().flight,x:a.f.x,y:a.f.cy,tx:270,ty:825});
   }
-  if(time>a.fire+1){a.down=time;next=Math.max(next,time+.32)}
+  if(time>a.fire+mode.retreat){a.down=time;pending.push(a.id)}
  }
  shots=shots.filter(s=>{
    if(time<s.start+s.dur)return true;
    if(s.from){
-     if(time<duck){splash(270,721,185,'Blocked!');chime(350)}
+     if(time<duck){splash(270,530,160,'Blocked!');chime(350)}
      else if(time>grace){
       life--;grace=time+1.1;chime(240,.15,.4,0,68);splash(270,487,680);
       if(life<=0){modalAt=time+.7;aim=null}
      }
    }else if(s.target&&s.target.down==null&&foes.includes(s.target)){
-    const a=s.target;a.down=time;cleared++;points+=100;
+    const a=s.target;a.down=time;points+=100;
     splash(s.tx,s.ty,a.f.w,'+100');chime(885);chime(1320,.035,.25,.07);
-    next=Math.min(next,time+.48);
    }else splash(s.tx,s.ty,80);
    return false;
  });
@@ -131,12 +188,12 @@ function target(p){
  const angle=Math.atan2(dx,dy);
  let best=null,dist=1e5;
  for(const a of foes){
-  if(a.down!=null)continue;
+  if(a.down!=null||time-a.born<.09)continue;
   const f=a.f;
   const off=Math.abs(angle-Math.atan2(f.x-270,825-f.cy));
   const d=Math.hypot(p.x-f.x,p.y-f.cy);
   const err=len>215?Math.min(off*285+d*.19,d*.65):off*285;
-  if(err<dist&&(off<.225||d<f.w*.54)){best=a;dist=err}
+  if(err<dist&&(off<rule().assist||d<Math.max(27,f.w*.36))){best=a;dist=err}
  }
  if(best)return {tx:best.f.x,ty:best.f.cy,target:best};
  return {tx:Math.max(10,Math.min(530,270+dx/dy*485)),ty:Math.max(187,Math.min(620,825-len*2.35))};
@@ -149,7 +206,7 @@ canvas.onpointerdown=e=>{
  }
 };
 canvas.onpointermove=e=>{
- if(aim&&e.pointerId===aim.id)aim.line=target(pos(e));
+ if(aim&&e.pointerId===aim.id)aim.pointer=pos(e);
 };
 canvas.onpointercancel=()=>aim=null;
 canvas.onpointerup=e=>{
@@ -157,11 +214,11 @@ canvas.onpointerup=e=>{
  const p=pos(e),line=target(p),movement=Math.hypot(aim.x-p.x,aim.y-p.y);
  aim=null;
  if(line&&movement>23&&time>=reload&&time>=duck){
-  showHint=false;reload=time+.34;
+  showHint=false;reload=time+rule().reload;
   shots.push({...line,x:270,y:815,start:time,dur:.18+(825-line.ty)*.00027});
   chime(550,.04,.17,0,130);
  }else if(movement<22&&time>=cool){
-  duck=time+.81;cool=time+1.22;chime(170,.055,.16);
+  duck=time+mode.cover;cool=time+mode.cooldown;chime(170,.055,.16);
  }
 };
 function label(text,x,y,size,color='#fff8e8'){
@@ -186,7 +243,7 @@ function hud(){
 function character(a){
  const f=a.f,w=.81*f.w;
  let t=clamp((time-a.born)/.26)*(a.down==null?1:1-clamp((time-a.down)/.24));
- const pose=a.threw?'throw':time>a.fire-1.22?'windup':'peek';
+ const pose=a.threw?'throw':time>a.fire-.70?'windup':'peek';
  ctx.save();ctx.beginPath();ctx.rect(f.x-w/2,f.y-1.4*f.w,w,1.28*f.w);ctx.clip();
  const y=f.y-f.w*.50+w*(1-t);
  stamp(a.who+'-'+pose,f.x,y,w);
@@ -225,11 +282,14 @@ function draw(){
   stamp('title',270,480,540,960);snow();return;
  }
  stamp('village',270,480,540,960);
+ if(state==='choose'){snow();return}
  for(const f of forts)drawFort(f);
  snow();
- if(aim?.line)line(aim.line);
+ if(aim?.pointer&&time>=reload&&time>=duck){
+  const guide=target(aim.pointer);if(guide)line(guide);
+ }
  for(const s of shots)if(!s.from||duck>time)drawShot(s);
- const hide=clamp((duck-time)*10)*clamp((time-duck+.81)*10);
+ const hide=clamp((duck-time)*10)*clamp((time-duck+mode.cover)*10);
  const wallY=677-235*hide;
  stamp('cover',270,wallY+182,870,364);
  const release=reload>time;
@@ -237,7 +297,7 @@ function draw(){
  ctx.save();if(!release){
  ctx.shadowColor='#76faff';ctx.shadowBlur=26;
  }
- stamp(release?'release':'ready',270,964-h/2+hide*247+(release?12*Math.sin((reload-time)*9):0),446,h);
+ stamp(release?'release':'ready',270,964-h/2+hide*247+(release?12*Math.sin((reload-time)*Math.PI/rule().reload):0),446,h);
  ctx.restore();
  for(const s of shots)if(s.from&&duck<=time)drawShot(s);
  for(const b of bursts){
@@ -246,9 +306,12 @@ function draw(){
  }
  if(hide>.5)label('Behind cover',270,632,21);
  if(showHint&&level===1&&time<6&&!aim&&hide===0&&life>0){
-  plate(84,612,372,58,'#061c42ef','#fff3b5');label('Flick up from the snowball',270,631,19);label('Tap your wall to duck',270,654,16,'#b3e9ff');
+  plate(60,597,420,74,'#061c42ef','#fff3b5');label('You’re Santa’s newest '+playerRole+'!',270,618,23,'#ffe3a1');label('Flick to throw • Tap your wall to duck',270,648,18);
  }
- if(level>1&&time<banner)label('Round '+level,270,522,39);
+ if(level>1&&time<banner&&!foes.length){
+  label('Round '+level,270,486,39);
+  label(mode.tips[level-1],270,530,24,'#ffe3a1');
+ }
  hud();
 }
 let previous,lastPaint=-100;

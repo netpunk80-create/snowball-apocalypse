@@ -22,3 +22,21 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 #again{font-size:5.8cqw;padding:3cqw 6cqw;margin:6cqw auto 3cqw}
 .link{background:none;display:inline-flex;text-shadow:none;box-shadow:none;border:0;font:600 3.9cqw system-ui;padding:2cqw 3cqw;color:#c3e9ff;letter-spacing:0}
 #status{position:absolute;left:-100vw}
+
+/* The village remains visible behind the difficulty menu. */
+#levels{padding:45cqw 5.7cqw 0;text-align:center;background:linear-gradient(transparent 68%,#041635b5)}
+#choose{color:#102b58;font:900 italic 7.8cqw/1.15 Georgia,serif;text-shadow:0 .4cqw white,0 0 3cqw white;letter-spacing:-.04em;margin:0}
+#levels p{color:#142c52;text-shadow:0 0 1.5cqw white;font-weight:750;font-size:4.4cqw;margin:1.5cqw auto 8cqw}
+.difficulty{width:100%;height:23.7cqw;position:relative;margin-bottom:6.4cqw;padding:0 5cqw 0 23.5cqw;justify-content:flex-start;text-align:left;border-radius:5cqw;background:linear-gradient(172deg,var(--hi),var(--lo) 84%) padding-box,linear-gradient(#fff8bd,#e89e10,#ffe07e) border-box;box-shadow:0 1cqw #87441d,0 1.8cqw 2cqw #08214c75,inset 0 .5cqw 1cqw #ffffff52,inset 0 -.5cqw 1cqw #0004;text-shadow:0 .5cqw .5cqw #04153180}
+.difficulty:after{content:"";position:absolute;right:4cqw;width:2.1cqw;height:2.1cqw;transform:rotate(-45deg);border:solid #fff1ac;border-width:0 .75cqw .75cqw 0}
+.difficulty img{position:absolute;bottom:0;left:.3cqw;width:23.4cqw;pointer-events:none}
+.difficulty strong,.difficulty small{display:block;white-space:nowrap}
+.difficulty strong{font-size:6.4cqw;line-height:1.2;letter-spacing:-.035em}
+.difficulty small{font:650 3.8cqw/1.4 system-ui;letter-spacing:0;color:#fff8de}
+#nice{--hi:#139953;--lo:#01523a}
+#naughty{--hi:#1679cd;--lo:#082e76}
+#apocalypse{--hi:#ee3930;--lo:#8a0c24}
+#apocalypse strong{font-size:4.95cqw}
+#back{font-size:4.6cqw;background:#09224bd9;color:white;padding:2.7cqw 6cqw}
+#modeName{font-weight:750;font-size:4cqw;letter-spacing:.035em;color:#afe2ff;margin-bottom:2.5cqw}
+#change{width:100%;text-decoration:underline;text-underline-offset:.6cqw}
