@@ -1,0 +1,24 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{display:grid;place-items:center;margin:0;height:100vh;height:100dvh;background:radial-gradient(ellipse,#183e75,#020d25 80%);color:#fff;font-family:system-ui,sans-serif}
+main{position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 65px #0005}
+section,canvas{position:absolute;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
+button{cursor:pointer;font:italic 1000 8cqw/1 system-ui,sans-serif;color:white;letter-spacing:-.04em;background:radial-gradient(ellipse at 50% 0%,#30c524,#009414 54%,#004014 86%) padding-box,linear-gradient(#fff9a3,#fdb22a,#a75409,#ffcf42,#9e4c08) border-box;border:.98cqw solid transparent;border-radius:6cqw;text-shadow:0 .45cqw .4cqw #002408;box-shadow:0 .75cqw 0 #602b01,0 1cqw 2cqw #02153988,inset 0 .45cqw .4cqw #eaff8b,inset 0 -.6cqw .6cqw #001b10;display:flex;align-items:center;justify-content:center;gap:3cqw}
+button:focus-visible{outline:3px solid white;outline-offset:2px}
+button:active{transform:translateY(.7cqw)}
+button:disabled{font-size:5cqw}
+#play,.sound{position:absolute;top:79%}
+#play{height:10%;left:16%;width:53%;font-size:9cqw}
+#play:enabled:before{content:"";border-left:6cqw solid white;border-top:3.7cqw solid transparent;border-bottom:3.7cqw solid transparent;filter:drop-shadow(0 .5cqw .4cqw #003715)}
+.sound{border-radius:50%;width:14.6%;aspect-ratio:1;top:80.1%;left:71%}
+.sound svg{width:82%;height:82%;overflow:visible}
+.brand{position:absolute;top:92%;width:34%;left:33%}
+#pause{position:absolute;top:1.1%;right:2%;width:12%;padding:0;border:0;background:none;box-shadow:none}
+#pause img{width:100%}
+#dialog{display:grid;place-items:center;background:#04132c55}
+.card{width:85%;text-align:center;color:#fff4d7;background:linear-gradient(#0b3470f7,#041537fa);border:.8cqw solid #ffcd65;border-radius:6cqw;box-shadow:0 2cqw 6cqw #0006;padding:6cqw 4cqw}
+h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
+#message{font-weight:600;font-size:4.3cqw;white-space:pre-line;line-height:1.5}
+#again{font-size:5.8cqw;padding:3cqw 6cqw;margin:6cqw auto 3cqw}
+.link{background:none;display:inline-flex;text-shadow:none;box-shadow:none;border:0;font:600 3.9cqw system-ui;padding:2cqw 3cqw;color:#c3e9ff;letter-spacing:0}
+#status{position:absolute;left:-100vw}

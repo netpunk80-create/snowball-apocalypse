@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#061333">
+<meta name="description" content="An RDG Interactive Christmas Special. Bring mittens.">
+<title>Snowball Apocalypse • RDG Interactive</title>
+<link rel="icon" href="./assets/ui/heart.webp">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main aria-label="Snowball Apocalypse">
+<canvas width="1080" height="1920" aria-label="Flick from the snowball toward an opponent. Tap your wall to duck."></canvas>
+<section id="home" aria-label="Snowball Apocalypse. An RDG Interactive Christmas Special.">
+<button id="play" disabled>Loading</button>
+<button class="sound" aria-label="Sound" aria-pressed="true"></button>
+<img class="brand" src="./assets/ui/rdg.webp" alt="RDG Interactive">
+</section>
+<button id="pause" aria-label="Pause" hidden><img src="./assets/ui/pause.webp" alt=""></button>
+<section id="dialog" hidden>
+<div class="card">
+<h1 id="heading"></h1>
+<div id="message"></div>
+<button id="again">Resume</button>
+<button id="toggle" class="link">Sound on</button>
+<button id="menu" class="link">Title screen</button>
+</div>
+</section>
+<div id="status" role="status"></div>
+</main>
+<script src="./game.js"></script>
+</body>
+</html>
