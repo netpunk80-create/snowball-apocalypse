@@ -131,10 +131,11 @@ const voices=(()=>{
   if(priority[event])offers.push({event,who});
  }
  function finish(){
+  if(voiced('SC_12'))eligible.add('SC_12');
   const options=[...eligible].filter(k=>!heard.has(k));
   const fresh=options.filter(k=>!seen.has(k));
   const other=options.filter(k=>k!==lastBonus);
-  bonus=random(fresh.length?fresh:other.length?other:options)||'';
+  bonus=(!seen.has('SC_12')&&eligible.has('SC_12'))?'SC_12':random(fresh.length?fresh:other.length?other:options)||'';
   if(bonus){
    lastBonus=bonus;
    $('bonus').textContent='★ Bonus · '+cues[bonus].title;
