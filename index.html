@@ -7,7 +7,7 @@
 <meta name="description" content="An RDG Interactive Christmas Special. Bring mittens.">
 <title>Snowball Apocalypse • RDG Interactive</title>
 <link rel="icon" href="./assets/ui/heart.webp">
-<link rel="stylesheet" href="./style.css?v=3">
+<link rel="stylesheet" href="./style.css?v=5">
 </head>
 <body>
 <main aria-label="Snowball Apocalypse">
@@ -32,7 +32,24 @@
     <img src="./assets/cast/santa-windup.webp" alt="">
     <span><strong>Christmas Apocalypse</strong><small>Hard • Fast triple attacks</small></span>
   </button>
-  <button id="back" class="link">‹ Back to title</button>
+  <div class="chooserLinks"><button id="back" class="link">‹ Back</button>
+   <button id="hear" class="link">Hear the cast</button></div>
+</section>
+<div id="subtitle" hidden><b id="talker"></b><span id="words"></span></div>
+<section id="cast" aria-label="Hear the cast" hidden>
+ <div class="card">
+  <h1>Hear the cast</h1>
+  <div id="chapter"></div>
+  <img id="portrait" alt="">
+  <div id="speaker"></div>
+  <div id="quote" aria-live="polite"></div>
+  <div class="controls">
+   <button id="prevScene" aria-label="Previous scene">‹</button>
+   <button id="listen">Stop</button>
+   <button id="nextScene" aria-label="Next scene">›</button>
+  </div>
+  <button class="link" id="leaveCast">‹ Back</button>
+ </div>
 </section>
 <button id="pause" aria-label="Pause" hidden><img src="./assets/ui/pause.webp" alt=""></button>
 <section id="dialog" hidden>
@@ -41,6 +58,12 @@
 <h1 id="heading"></h1>
 <div id="message"></div>
 <button id="again">Resume</button>
+<button id="bonus" class="link" hidden>★ Bonus · The roll call</button>
+<div id="voiceSettings" hidden>
+ <label for="levelVoice">Voice volume <span id="volValue">86%</span></label>
+ <input id="levelVoice" type="range" min="0" max="100" value="86">
+ <button id="captions" class="link" aria-pressed="true">Captions on</button>
+</div>
 <button id="change" class="link" hidden>Change difficulty</button>
 <button id="toggle" class="link">Sound on</button>
 <button id="menu" class="link">Title screen</button>
@@ -48,6 +71,7 @@
 </section>
 <div id="status" role="status"></div>
 </main>
-<script src="./game.js?v=4"></script>
+<script src="./voices.js?v=5"></script>
+<script src="./game.js?v=5"></script>
 </body>
 </html>

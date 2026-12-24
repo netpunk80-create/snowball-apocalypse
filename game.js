@@ -64,6 +64,7 @@ const playerRole='elf';
 const flakes=Array.from({length:64},()=>[Math.random()*540,Math.random()*960,Math.random()*1.45+.4]);
 let state='loading',time=0,clock=0,life,level,points,next,foes=[],shots=[],bursts=[],aim,reload,duck,cool,grace,banner,showHint,modalAt;
 let sound=true,ac;
+voices.controls();
 function wake(){
   try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});}catch{}
 }
@@ -81,15 +82,19 @@ function audioIcon(){
  $('toggle').textContent=sound?'Sound on':'Sound off';
 }
 audioIcon();
-$('toggle').onclick=document.querySelector('.sound').onclick=()=>{wake();sound=!sound;audioIcon();chime(990)};
+$('toggle').onclick=document.querySelector('.sound').onclick=()=>{wake();sound=!sound;audioIcon();if(sound)voices.warm();chime(990)};
 function setState(s){
+ voices.stop();
  state=s;aim=null;
+ $('cast').hidden=s!=='cast';
+ $('bonus').hidden=s!=='end'||!voices.bonus;
+ $('voiceSettings').hidden=s!=='pause';
  $('levels').hidden=s!=='choose';$('home').hidden=s!=='home';$('pause').hidden=s!=='game';
  $('dialog').hidden=!['pause','end'].includes(s);
  $('change').hidden=s!=='end';$('modeName').textContent=mode.name;
 }
 function start(){
- wake();bell();time=0;modalAt=null;points=0;life=3;level=0;showHint=true;
+ wake();voices.warm();voices.reset();bell();time=0;modalAt=null;points=0;life=3;level=0;showHint=true;
  nextRound();setState('game');
 }
 function nextRound(){
@@ -110,7 +115,7 @@ function end(win){
  $('again').textContent='Play again';bell();
 }
 function chooseMode(){
- setState('choose');
+ wake();voices.warm();setState('choose');
  $('status').textContent='Choose your difficulty';
 }
 $('play').onclick=chooseMode;
@@ -120,10 +125,10 @@ for(const [id,preset] of Object.entries(modes)){
  $(id).onclick=()=>{mode=preset;start()};
 }
 $('pause').onclick=pause;
-$('again').onclick=()=>state==='pause'?setState('game'):start();
+$('again').onclick=()=>{wake();if(state==='pause')setState('game');else start()};
 $('menu').onclick=()=>setState('home');
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state==='choose')setState('home');else if(state==='pause')setState('game');else pause()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='cast')$('leaveCast').click();else pause()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state==='cast')$('leaveCast').click();else if(state==='choose')setState('home');else if(state==='pause')setState('game');else pause()}});
 function spawnWave(){
  const group=pending.length?pending.splice(0):[...mode.waves[level-1][wave++]];
  const first=level===1&&volleys===0;
@@ -139,6 +144,8 @@ function spawnWave(){
   used.add(f.lane);
   previousFort=f;
   const fire=time+delay+offset;
+  if(id==='E')voices.offer('names',1);
+  if(id==='S'&&Math.random()<.5)voices.offer('santa',1);
   foes.push({id,who,f,born:time,fire,threw:false});
  }
  volleys++;
@@ -149,6 +156,7 @@ function tick(dt){
  time+=dt;
  if(modalAt!=null){
   if(time>=modalAt){
+    if(life>0&&level===5&&voices.closing&&time<modalAt+3.3)return;
     modalAt=null;
     if(life<=0||level===5)end(life>0);else{nextRound();bell()}
   }
@@ -157,32 +165,45 @@ function tick(dt){
  foes=foes.filter(a=>a.down==null||time<a.down+.27);
  // Resolve every airborne snowball, even when the last target is already down.
  if(!foes.length&&!shots.some(s=>s.from)){
-  if(!pending.length&&wave===mode.waves[level-1].length){modalAt=time+.42;return}
+  if(!pending.length&&wave===mode.waves[level-1].length){
+   modalAt=time+.42;return
+  }
   if(next===Infinity)next=time+mode.gap;
   if(time>=next)spawnWave();
  }
  for(const a of foes){
   if(a.down!=null)continue;
   if(time>=a.fire&&!a.threw){
-   a.threw=true;chime(385,.035,.2,0,195);
+   a.threw=true;voices.warning();chime(385,.06,.2,0,195);
    shots.push({from:a,start:time,dur:rule().flight,x:a.f.x,y:a.f.cy,tx:270,ty:825});
   }
-  if(time>a.fire+mode.retreat){a.down=time;pending.push(a.id)}
+  if(time>a.fire+mode.retreat){a.down=time;pending.push(a.id);if(a.id==='P')voices.offer('retreat',2)}
  }
  shots=shots.filter(s=>{
    if(time<s.start+s.dur)return true;
    if(s.from){
-     if(time<duck){splash(270,530,160,'Blocked!');chime(350)}
+     if(time<duck){
+     if(s.from.id==='P')voices.offer('plan',4);
+     if(s.from.id==='M')voices.offer('lou',4);
+     splash(270,530,160,'Blocked!');chime(350)}
      else if(time>grace){
       life--;grace=time+1.1;chime(240,.15,.4,0,68);splash(270,487,680);
-      if(life<=0){modalAt=time+.7;aim=null}
+      if(life<=0){voices.stop();modalAt=time+.7;aim=null}
      }
    }else if(s.target&&s.target.down==null&&foes.includes(s.target)){
     const a=s.target;a.down=time;points+=100;
+    if(a.id==='R'&&Math.random()<.35)voices.offer('nose',3);
+    if(a.id==='E')voices.offer('paper',3);
+    if(a.id==='G')voices.offer(Math.random()<.55?'pie':'good',3);
+    if(a.id==='S')voices.offer('coach',3);
     splash(s.tx,s.ty,a.f.w,'+100');chime(885);chime(1320,.035,.25,.07);
-   }else splash(s.tx,s.ty,80);
+   }else{
+    if(s.sawSnowman)voices.offer('uncle',2);
+    splash(s.tx,s.ty,80);
+  }
    return false;
  });
+ voices.flush();
  bursts=bursts.filter(b=>time<b.t+.68);
 }
 function pos(e){
@@ -223,7 +244,7 @@ canvas.onpointerup=e=>{
  aim=null;
  if(line&&movement>23&&time>=reload&&time>=duck){
   showHint=false;reload=time+rule().reload;
-  shots.push({...line,x:270,y:815,start:time,dur:.18+(825-line.ty)*.00027});
+  shots.push({...line,sawSnowman:foes.some(f=>f.id==='M'&&f.down==null),x:270,y:815,start:time,dur:.18+(825-line.ty)*.00027});
   chime(550,.04,.17,0,130);
  }else if(movement<22&&time>=cool){
   duck=time+mode.cover;cool=time+mode.cooldown;chime(170,.055,.16);
@@ -290,7 +311,7 @@ function draw(){
   stamp('title',270,480,540,960);snow();return;
  }
  stamp('village',270,480,540,960);
- if(state==='choose'){snow();return}
+ if(state==='choose'||state==='cast'){snow();return}
  for(const f of forts)drawFort(f);
  snow();
  if(aim?.pointer&&time>=reload&&time>=duck){
@@ -326,6 +347,7 @@ let previous,lastPaint=-100;
 function loop(now){
  const dt=previous?Math.min(.05,(now-previous)/1000):0;previous=now;
  if(state!=='pause'&&state!=='end')clock+=dt;
+ voices.step();
  if(state==='game')tick(dt);
  if(now-lastPaint>=1000/30-1){draw();lastPaint=now}
  requestAnimationFrame(loop);

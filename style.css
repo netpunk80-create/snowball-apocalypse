@@ -25,7 +25,7 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 
 /* The village remains visible behind the difficulty menu. */
 #levels{padding:45cqw 5.7cqw 0;text-align:center;background:linear-gradient(transparent 68%,#041635b5)}
-#choose{color:#102b58;font:900 italic 7.8cqw/1.15 Georgia,serif;text-shadow:0 .4cqw white,0 0 3cqw white;letter-spacing:-.04em;margin:0}
+#choose{color:#102b58;font:900 italic 6.65cqw/1.15 Georgia,serif;text-shadow:0 .4cqw white,0 0 3cqw white;letter-spacing:-.04em;margin:0}
 #levels p{color:#142c52;text-shadow:0 0 1.5cqw white;font-weight:750;font-size:4.4cqw;margin:1.5cqw auto 8cqw}
 .difficulty{width:100%;height:23.7cqw;position:relative;margin-bottom:6.4cqw;padding:0 5cqw 0 23.5cqw;justify-content:flex-start;text-align:left;border-radius:5cqw;background:linear-gradient(172deg,var(--hi),var(--lo) 84%) padding-box,linear-gradient(#fff8bd,#e89e10,#ffe07e) border-box;box-shadow:0 1cqw #87441d,0 1.8cqw 2cqw #08214c75,inset 0 .5cqw 1cqw #ffffff52,inset 0 -.5cqw 1cqw #0004;text-shadow:0 .5cqw .5cqw #04153180}
 .difficulty:after{content:"";position:absolute;right:4cqw;width:2.1cqw;height:2.1cqw;transform:rotate(-45deg);border:solid #fff1ac;border-width:0 .75cqw .75cqw 0}
@@ -36,7 +36,30 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 #nice{--hi:#139953;--lo:#01523a}
 #naughty{--hi:#1679cd;--lo:#082e76}
 #apocalypse{--hi:#ee3930;--lo:#8a0c24}
-#apocalypse strong{font-size:4.95cqw}
+#apocalypse strong{font-size:4.6cqw}
 #back{font-size:4.6cqw;background:#09224bd9;color:white;padding:2.7cqw 6cqw}
 #modeName{font-weight:750;font-size:4cqw;letter-spacing:.035em;color:#afe2ff;margin-bottom:2.5cqw}
 #change{width:100%;text-decoration:underline;text-underline-offset:.6cqw}
+
+/* Keep all dialogue above the highest fort and clear of the touch area. */
+#subtitle{position:absolute;top:10.95%;left:50%;transform:translateX(-50%);display:flex;gap:2.1cqw;align-items:center;pointer-events:none;border:.35cqw solid #89c7f6aa;border-radius:6cqw;background:#041b42ed;box-shadow:0 .7cqw 1.4cqw #02153944;white-space:nowrap;color:white;font:750 3.85cqw/1.3 system-ui;padding:1.6cqw 3.4cqw}
+#talker,#speaker,#bonus{color:#ffe391}
+#talker{font-size:3.55cqw}
+.chooserLinks,.controls{display:flex;align-items:center;justify-content:center;gap:3cqw}
+.chooserLinks .link{white-space:nowrap;min-height:11.5cqw;padding:2.7cqw 4.2cqw;border-radius:5cqw}
+#hear{font-size:4.6cqw;background:#09224bd9;color:#ffe391}
+#cast{display:grid;place-items:center;background:#071e4370}
+#cast .card{padding:6cqw 4cqw 3cqw}
+#chapter{font-weight:700;color:#bce4ff;font-size:4.1cqw}
+#portrait{display:block;margin:3cqw auto 1cqw;width:41cqw;height:38cqw;object-fit:contain}
+#speaker{font-size:5cqw;min-height:7cqw;font-weight:850}
+#quote{font:italic 700 5.2cqw/1.23 Georgia,serif;min-height:15cqw;color:white;display:grid;place-items:center;text-wrap:balance}
+.controls{margin:4cqw auto 2cqw}
+.controls button{font-size:8cqw;min-width:12cqw;height:12cqw;padding:0 2cqw}
+#listen{width:41cqw;font-size:4.2cqw;letter-spacing:0}
+#leaveCast{min-height:11cqw;font-size:4.6cqw}
+#voiceSettings{margin:2cqw auto;padding:3cqw 1cqw 0;border:solid #99ccff55;border-width:1px 0;font-size:4cqw;font-weight:650}
+#levelVoice{display:block;accent-color:#ffd760;margin:0 auto;height:9cqw;width:83%;touch-action:none}
+#volValue{color:#ffdf83}
+#captions,#toggle,#menu,#bonus{min-height:10cqw}
+#bonus{font-size:4.35cqw}
