@@ -5,7 +5,8 @@ const soundtrack=(()=>{
  let track,fx,theme,slider=.65,offset=0;
  function load(key){
   if(!ac||cache.has(key)||loading.has(key))return;
-  const job=fetch('./assets/score/'+key+'.mp3').then(r=>{
+  const version=key.startsWith('hit')?'?v=18':'';
+  const job=fetch('./assets/score/'+key+'.mp3'+version).then(r=>{
    if(!r.ok)throw Error(key);
    return r.arrayBuffer();
   }).then(data=>ac.decodeAudioData(data)).then(buf=>cache.set(key,buf))
@@ -48,9 +49,15 @@ const soundtrack=(()=>{
    if(inGame)mix=finale||voices.closing ? .15 : .41;
    if(inGame&&finale?.impact!=null&&finale.reveal==null)mix=level===5 ? .045 : .075;
    if(inGame&&announcement)mix=.10;
+   // Leave the silent beat in Warp Speed and the last plop unobscured.
+   if(inGame&&finale?.launch!=null&&time<finale.launch+finale.duration)mix=0;
    const volume=slider*mix;
    if(volume!==track.volume){
-    track.g.gain.setTargetAtTime(volume,ac.currentTime,volume<track.volume ? .042 : .21);
+    const gain=track.g.gain,now=ac.currentTime;
+    if(volume===0){
+     gain.setValueAtTime(gain.value,now);
+     gain.linearRampToValueAtTime(0,now+.065);
+    }else gain.setTargetAtTime(volume,now,volume<track.volume ? .042 : .21);
     track.volume=volume;
    }
   }
@@ -83,5 +90,9 @@ const soundtrack=(()=>{
  function ready(key){
   return !sound||!voices.volume||!ac||cache.has(key)||!loading.has(key);
  }
- return {step,prepare,controls,ready};
+ // The game caps frame steps at 50 ms. Catch up to the sound on slow frames.
+ function hitTime(){
+  return fx?.key==='hit'+level&&ac.state==='running'?ac.currentTime-fx.origin:0;
+ }
+ return {step,prepare,controls,ready,hitTime};
 })();

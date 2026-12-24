@@ -1,11 +1,11 @@
 'use strict';
-// The impact beat in each sound determines how long the snowball flies.
+// All cues are seconds from the start of the corresponding hit recording.
 const finishers=[
- {name:'Rocket blast',flight:1.02,color:'#ff8a21'},
- {name:'Spring fling',flight:.80,color:'#ff55bb'},
- {name:'Ice breaker',flight:.97,color:'#35dcff'},
- {name:'Warp speed',flight:.85,color:'#ab62ff'},
- {name:'Avalanche',flight:.76,color:'#38ecab'}
+ {name:'Rocket Blast',windup:.54,impactAt:1.65,duration:3.35,color:'#ff8a21'},
+ {name:'Spring Fling',windup:1.75,impactAt:2.58,duration:3.60,color:'#ff55bb'},
+ {name:'Ice Breaker',windup:.45,impactAt:1.45,duration:3.55,color:'#35dcff'},
+ {name:'Warp Speed',windup:1.415,impactAt:1.805,duration:3.10,color:'#ab62ff'},
+ {name:'Avalanche',windup:1.21,impactAt:1.90,plop:4.87,duration:5.35,color:'#38ecab'}
 ];
 const names={G:'Grandma',E:'Rival Elf',M:'Snowman',P:'Penguin',S:'Santa',R:'Reindeer'};
 const cueTime=()=>Math.floor(time*1000)/1000;
@@ -27,12 +27,13 @@ function beginFinale(){
 }
 function stepFinale(){
  const f=finale;
+ if(f.launch!=null&&!f.spoken&&!f.celebrated)time=Math.max(time,f.launch+soundtrack.hitTime());
  if(f.launch==null){
-  if(f.queued&&time-f.born>=1.95)f.launch=cueTime();
- }else if(f.impact==null&&time>=f.launch+f.flight){
-  f.impact=f.launch+f.flight;
+  if(f.queued&&time-f.born>=2.14)f.launch=cueTime();
+ }else if(f.impact==null&&time>=f.launch+f.impactAt){
+  f.impact=f.launch+f.impactAt;
   eliminated.add(f.id);
-  f.talkAt=f.impact+1.30;
+  f.talkAt=f.launch+f.duration+.12;
  }else if(f.impact!=null&&time>=f.talkAt){
   // Let Santa and the Elf have the last word before the Christmas card.
   if(level===5&&!f.celebrated){
@@ -96,6 +97,30 @@ function headline(str,t){
  }
  ctx.fillStyle=ink;ctx.fillText(str,0,0);ctx.restore();
 }
+// The peak in the heap artwork sits just right of center.
+function lastSnowball(age){
+ if(age<-.56||age>.42)return;
+ const fall=clamp(1+age/.56),settle=clamp(age/.42);
+ const squash=.36*Math.sin(Math.PI*clamp(age/.14));
+ const size=46*(1-settle*settle);
+ const x=33-14*(1-fall),y=-251-360*(1-fall*fall);
+ ctx.save();
+ if(fall>.86){
+  ctx.globalAlpha=clamp((fall-.86)/.14)*(1-settle);
+  ctx.fillStyle='#28499088';ctx.beginPath();ctx.ellipse(33,-250,19,5,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+ }
+ ctx.shadowColor='#123361';ctx.shadowBlur=6;
+ stamp('ball',x,y-size*(1-squash)/2+settle*5,size*(1+squash),size*(1-squash));
+ if(age>=0){
+  ctx.shadowBlur=0;
+  for(let i=0;i<10;i++){
+   const dx=(i%2?1:-1)*(14+settle*(28+4*i));
+   dot(x+dx,y-(60+i*9)*settle+140*settle*settle,(5+i%3)*(1-settle),'#faffff');
+  }
+ }
+ ctx.restore();
+}
 function snowHeap(t){
  ctx.save();ctx.translate(270,573);
  const grow=clamp(t*6)+.13*Math.sin(clamp(t*3)*Math.PI);
@@ -106,6 +131,7 @@ function snowHeap(t){
  ctx.scale(grow*(1+.018*wiggle*Math.sin(t*33)),grow*(1+.045*wiggle*Math.cos(t*33)));
  stamp('heap',0,-108,470,295);
  for(let i=0;i<10;i++)star(123*Math.sin(i*73),-166+Math.cos(i*4)*49,3+2*Math.sin(t*6+i),t+i);
+ if(finale.plop!=null)lastSnowball(time-finale.launch-finale.plop);
  ctx.restore();
 }
 function superShot(f,u){
@@ -124,7 +150,8 @@ function superShot(f,u){
  stamp('ball',...point(u),144-46*u);ctx.restore();
 }
 function drawFinale(){
- const f=finale,t=time-f.born,hit=f.impact!=null,b=hit?time-f.impact:0,flying=f.launch!=null;
+ const f=finale,t=time-f.born,hit=f.impact!=null,b=hit?time-f.impact:0;
+ const age=f.launch==null?-1:time-f.launch,flying=age>=f.windup;
  ctx.save();
  const light=ctx.createRadialGradient(270,432,60,270,432,442);
  light.addColorStop(0,'#fff7af48');light.addColorStop(.48,'#11408847');light.addColorStop(1,'#020b31bc');
@@ -151,8 +178,15 @@ function drawFinale(){
  }
  stamp('cover',270,859,870,364);
  const released=flying&&(!hit||b<.38);
+ ctx.save();
+ if(age>=0&&!flying){
+  const charge=age/f.windup;
+  ctx.shadowColor=f.color;ctx.shadowBlur=6+32*charge;
+  ctx.translate(Math.sin(age*52)*charge*3,charge*(level===2?54:16));
+ }
  stamp(released?'release':'ready',270,released?834:841,446,released?261:246);
- if(flying&&!hit)superShot(f,clamp((time-f.launch)/f.flight));
+ ctx.restore();
+ if(flying&&!hit)superShot(f,clamp((age-f.windup)/(f.impactAt-f.windup)));
  if(!hit)headline('FINISH THIS!',t);
  if(f.reveal!=null){
   headline('SNOWED OUT!',time-f.reveal);
