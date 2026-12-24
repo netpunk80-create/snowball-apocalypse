@@ -188,7 +188,7 @@ function pause(){
 }
 function end(win){
  voices.finish();setState('end');$('heading').textContent='Merry Christmas!';
- $('message').textContent=(win?'You won the snowball fight!':'You got snowed in!')+'\n'+points.toLocaleString('en-US')+' points\n\nI wish we could all be outside throwing snowballs together. This is the next best thing.\n\nWith love, Russell';
+ $('message').textContent=(win?'You won the snowball fight!':'You got snowed in!')+'\n'+points.toLocaleString('en-US')+' points\n\nWe wish we could all be outside throwing snowballs together. This is the next best thing.\n\nWith love,\nColleen & Russell Graves';
  $('again').textContent='Play again';
 }
 function chooseMode(){
