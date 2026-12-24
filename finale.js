@@ -16,7 +16,7 @@ try{wonBefore=localStorage.getItem('snowball-won')==='1'}catch{}
 function pickExit(id){
  const firstWin=id==='S'&&!wonBefore;
  const key=firstWin?'OUT_06':random(exitKeys.filter(k=>cues[k].who===id));
- return {key,reply:firstWin||Math.random()<.6};
+ return {key,reply:firstWin||cues[key].full===true||Math.random()<.6};
 }
 function beginFinale(){
  const id=level===5?'S':random([...new Set(roundWaves.join(''))].filter(id=>id!=='S'));

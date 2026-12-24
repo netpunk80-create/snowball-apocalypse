@@ -72,7 +72,8 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 #speaker{font-size:4.7cqw}
 #subtitle{max-width:98%;font-size:3.64cqw;gap:1.5cqw;padding:1.6cqw 2.3cqw}
 #words{min-width:0;text-align:center}
-#subtitle.small{font-size:3.17cqw}
+#subtitle.small{font-size:3.35cqw;width:max-content;max-width:94%;white-space:normal;text-wrap:balance}
+#subtitle.small #talker{white-space:nowrap}
 #subtitle.small #talker{font-size:3.1cqw}
 #bonus{font-size:4.1cqw}
 

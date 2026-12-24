@@ -234,7 +234,7 @@ function tick(dt){
  if(finale){stepFinale();return}
  if(modalAt!=null){
   if(time>=modalAt){
-    if(life>0&&voices.closing&&time<modalAt+3.3)return;
+    if(life>0&&voices.closing&&time<modalAt+(voices.namedExchange?5.6:3.3))return;
     modalAt=null;
     if(life<=0){
      foes=[];shots=[];bursts=[];

@@ -1,6 +1,6 @@
 'use strict';
 const speakers={
- PLY:['Player Elf','player/ready'],GRA:['Grandma','cast/grandma-windup'],
+ PLY:['Gary','player/ready'],GRA:['Grandma','cast/grandma-windup'],
  PEN:['Penguin','cast/penguin-peek'],REI:['Reindeer','cast/reindeer-peek'],
  EOM:['Rival Elf','cast/rivalelf-peek'],SAN:['Santa','cast/santa-windup'],
  SNW:['Snowman','cast/snowman-peek']
@@ -23,14 +23,16 @@ for(const code of ['PEN','REI','SNW','GRA','EOM','SAN']){
 }
 // Keep all the original chapter numbers. The gallery always plays both halves.
 for(const code of ['SAN','GRA','PEN','REI','EOM','SNW']){
- const keys=exitKeys.filter(k=>cues[k].ids[0].endsWith(code));
+ const keys=exitKeys.filter(k=>!cues[k].full&&cues[k].ids[0].endsWith(code));
  chapters.push({title:speakers[code][0]+' · Snowed out',keys});
 }
+chapters.push({title:'Gary · Taunts',keys:liveKeys.filter(k=>cues[k].named)});
+chapters.push({title:'Santa · You’re fired',keys:['OUT_27']});
 const voices=(()=>{
  const buffers=new Map(), loading=new Map(), heard=new Set(), eligible=new Set(), seen=new Set();
  const priority={enter:1,retreat:2,tagged:3,blocked:4,scored:5};
  let active=null,source=null,gain=null,request=0,chapter=0,returnTo='choose';
- let readyAt=0,volume=.86,subtitles=true,offers=[],bonus='',lastBonus='';
+ let namedRound=0,readyAt=0,volume=.86,subtitles=true,offers=[],bonus='',lastBonus='';
  try{for(const k of JSON.parse(localStorage.getItem('snowball-seen')||'[]'))if(sceneKeys.includes(k))seen.add(k)}catch{}
  function load(id){
   const file=voiceClips[id][2];
@@ -71,7 +73,7 @@ const voices=(()=>{
   $('subtitle').hidden=true;
  }
  function reset(){
-  stop();heard.clear();readyAt=0;offers=[];eligible.clear();bonus='';
+  stop();heard.clear();namedRound=0;readyAt=0;offers=[];eligible.clear();bonus='';
  }
  function paint(id){
   const [who,art]=speakers[id.slice(-3)], [text,,file]=voiceClips[id];
@@ -156,6 +158,8 @@ const voices=(()=>{
    gain.gain.setTargetAtTime(volume*.30,t,.012);
    gain.gain.setTargetAtTime(volume,t+.22,.065);
   }
+  // Keep Gary’s punchline after the throw warning ducks the voices.
+  if(cues[active.key].named)return;
   if(active.waiting)stop();
   else active.list=active.list.slice(0,active.i+1);
  }
@@ -193,13 +197,19 @@ const voices=(()=>{
    if(!featured&&event==='enter'&&Math.random()>(santaEntrance ? .5 : .24))continue;
    const keys=liveKeys.filter(k=>cues[k].who===who&&cues[k].event===event&&!heard.has(k)
     &&(k!=='SAN_04'||level===5)&&(k!=='SAN_01'||level>=3));
-   const short=keys.filter(k=>cues[k].ids.length===1);
-   const pairs=keys.filter(k=>cues[k].ids.length===2);
-   let pool=quick?short:pairs.length&&Math.random()<.7?pairs:keys;
-   if(featured)pool=keys.filter(k=>k===featured);
-   if(sound&&volume&&ac)pool=pool.filter(k=>cues[k].ids.every(id=>buffers.has(voiceClips[id][2])));
+   // Space the name out. Santa's two throwing jokes share the same answer.
+   const available=keys.filter(k=>!sound||!volume||!ac||cues[k].ids.every(id=>buffers.has(voiceClips[id][2])));
+   const named=available.filter(k=>cues[k].named&&(!quick||cues[k].ids.length===1));
+   const ordinary=available.filter(k=>!cues[k].named);
+   const short=ordinary.filter(k=>cues[k].ids.length===1);
+   const pairs=ordinary.filter(k=>cues[k].ids.length===2);
+   let pool=quick?short:pairs.length&&Math.random()<.7?pairs:ordinary;
+   if(featured)pool=available.filter(k=>k===featured);
+   else if(named.length&&namedRound!==level&&Math.random()<(quick ? .51 : .36))pool=named;
    if(!pool.length)continue;
    const key=random(pool);
+   if(cues[key].named)namedRound=level;
+   if(key==='GARY_03'||key==='SAN_05'){heard.add('SAN_05');heard.add('GARY_03')}
    heard.add(key);play(key,cues[key].ids);
    break;
   }
@@ -263,6 +273,6 @@ const voices=(()=>{
   };
  }
  return {warm,prepareRound,playExit,transition,
-  get underSnow(){return !!active&&!active.preview&&cues[active.key].event==='out'&&!active.waiting&&active.i===0},reset,stop,step,offer,flush,warning,controls,finish,
-  get volume(){return volume},get bonus(){return bonus},get closing(){return !!active&&!active.preview}};
+  get underSnow(){return !!active&&!active.preview&&cues[active.key].event==='out'&&!active.waiting&&!active.list[active.i].endsWith('PLY')},reset,stop,step,offer,flush,warning,controls,finish,
+  get namedExchange(){return !!active&&!!cues[active.key].named},get volume(){return volume},get bonus(){return bonus},get closing(){return !!active&&!active.preview}};
 })();
