@@ -7,7 +7,7 @@
 <meta name="description" content="An RDG Interactive Christmas Special. Bring mittens.">
 <title>Snowball Apocalypse • RDG Interactive</title>
 <link rel="icon" href="./assets/ui/heart.webp">
-<link rel="stylesheet" href="./style.css?v=5">
+<link rel="stylesheet" href="./style.css?v=6">
 </head>
 <body>
 <main aria-label="Snowball Apocalypse">
@@ -39,7 +39,7 @@
 <section id="cast" aria-label="Hear the cast" hidden>
  <div class="card">
   <h1>Hear the cast</h1>
-  <div id="chapter"></div>
+  <select id="chapter" aria-label="Select a scene or character"></select>
   <img id="portrait" alt="">
   <div id="speaker"></div>
   <div id="quote" aria-live="polite"></div>
@@ -58,7 +58,7 @@
 <h1 id="heading"></h1>
 <div id="message"></div>
 <button id="again">Resume</button>
-<button id="bonus" class="link" hidden>★ Bonus · The roll call</button>
+<button id="bonus" class="link" hidden>★ Bonus scene</button>
 <div id="voiceSettings" hidden>
  <label for="levelVoice">Voice volume <span id="volValue">86%</span></label>
  <input id="levelVoice" type="range" min="0" max="100" value="86">
@@ -71,7 +71,8 @@
 </section>
 <div id="status" role="status"></div>
 </main>
-<script src="./voices.js?v=5"></script>
-<script src="./game.js?v=5"></script>
+<script src="./dialogue.js?v=6"></script>
+<script src="./voices.js?v=6"></script>
+<script src="./game.js?v=6"></script>
 </body>
 </html>

@@ -63,3 +63,15 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 #volValue{color:#ffdf83}
 #captions,#toggle,#menu,#bonus{min-height:10cqw}
 #bonus{font-size:4.35cqw}
+
+#chapter{display:block;margin:3cqw auto 1cqw;width:95%;border:1px solid #77aed3;border-radius:3cqw;background:#071e40;color:#e1f4ff;padding:2.7cqw 2cqw;text-align:center;cursor:pointer;font:700 4cqw/1.25 system-ui}
+#cast .card{width:89%;padding:5cqw 3cqw 2.5cqw}
+#cast #portrait{height:32cqw;margin-top:2cqw}
+#quote{min-height:27cqw;font-size:4.7cqw;padding:0 1.8cqw}
+#quote.long{font-size:4cqw}
+#speaker{font-size:4.7cqw}
+#subtitle{max-width:98%;font-size:3.64cqw;gap:1.5cqw;padding:1.6cqw 2.3cqw}
+#words{min-width:0;text-align:center}
+#subtitle.small{font-size:3.17cqw}
+#subtitle.small #talker{font-size:3.1cqw}
+#bonus{font-size:4.1cqw}

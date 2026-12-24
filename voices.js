@@ -1,73 +1,56 @@
 'use strict';
-// The approved cast, volume-matched mono MP3s. Times are fallbacks for silent captions.
-const voiceClips={
- GRA_05_01_GRA:["No pie for you!",1482],
- GRA_05_02_PLY:["I take it back.",1152],
- PEN_01_01_PEN:["Tactical retreat!",1312],
- PEN_01_02_PLY:["You’re waddling.",1202],
- SC_04_01_REI:["YOU BROKE MY NOSE!",1672],
- SC_04_02_PLY:["Still work?",1022],
- SC_04_03_REI:["You had onions for lunch.",2012],
- SC_03_01_SNW:["THAT’S MY UNCLE!",1662],
- SC_03_03_SNW:["THAT SNOWBALL!",1562],
- EOM_01_01_EOM:["I’m taking names.",1442],
- EOM_01_02_PLY:["Spell mine right.",1102],
- SAN_05_01_SAN:["Who taught you that throw?",1842],
- SAN_05_02_PLY:["Mrs. Claus.",1292],
- SC_08_01_EOM:["I’ll need the names of everyone who cheered.",2692],
- SC_08_02_PEN:["Present!",882],
- SC_08_03_GRA:["Right here, sugar.",1792],
- SC_08_04_SAN:["Ho, ho, HOO!",1442],
- SC_08_05_EOM:["Santa?",1152],
- SC_08_06_SAN:["Put me down twice.",1422],
- GRA_07_01_GRA:["Good arm, sugar.",1602],
- PEN_14_01_PEN:["Plan B!",1062],
- SAN_03_01_SAN:["Ho, ho, here we go!",1982],
- SNW_13_01_SNW:["Hi, Uncle Lou.",1462],
- EOM_07_01_EOM:["My paperwork!",1472],
-};
-const lines={
- pie:['GRA_05_01_GRA','GRA_05_02_PLY'],
- retreat:['PEN_01_01_PEN','PEN_01_02_PLY'],
- nose:['SC_04_01_REI','SC_04_02_PLY','SC_04_03_REI'],
- uncle:['SC_03_01_SNW','SC_03_03_SNW'],
- names:['EOM_01_01_EOM','EOM_01_02_PLY'],
- coach:['SAN_05_01_SAN','SAN_05_02_PLY'],
- roll:['SC_08_01_EOM','SC_08_02_PEN','SC_08_03_GRA','SC_08_04_SAN','SC_08_05_EOM','SC_08_06_SAN'],
- good:['GRA_07_01_GRA'],plan:['PEN_14_01_PEN'],santa:['SAN_03_01_SAN'],
- lou:['SNW_13_01_SNW'],paper:['EOM_07_01_EOM']
-};
 const speakers={
  PLY:['Player Elf','player/ready'],GRA:['Grandma','cast/grandma-windup'],
  PEN:['Penguin','cast/penguin-peek'],REI:['Reindeer','cast/reindeer-peek'],
  EOM:['Rival Elf','cast/rivalelf-peek'],SAN:['Santa','cast/santa-windup'],
  SNW:['Snowman','cast/snowman-peek']
 };
-const chapters=[
- ['No pie for you','pie'],['Tactical retreat','retreat'],['Flight physical','nose'],
- ['Family reunion','uncle'],['Taking names','names'],['Throwing lessons','coach'],
- ['Quick hits','plan','good','lou','paper','santa'],['The roll call','roll']
-];
+// The gallery plays complete conversations, with the longer sketches first.
+// Keep partial recordings out of live matches, where a silent reply could be confusing.
+const voiced=key=>cues[key].ids.every(id=>voiceClips[id][2]);
+const sceneKeys=Object.keys(cues).filter(k=>cues[k].slot);
+const liveKeys=Object.keys(cues).filter(k=>!cues[k].slot&&voiced(k));
+const chapters=[];
+for(const key of [...sceneKeys.filter(voiced),...sceneKeys.filter(k=>!voiced(k))]){
+ chapters.push({title:cues[key].title,keys:[key]});
+}
+for(const code of ['PEN','REI','SNW','GRA','EOM','SAN']){
+ const keys=Object.keys(cues).filter(k=>k.startsWith(code+'_'));
+ for(const [name,events] of [['Entrances',['enter']],['Hits',['tagged']],['Comebacks',['scored','blocked','retreat']]]){
+  chapters.push({title:speakers[code][0]+' · '+name,keys:keys.filter(k=>events.includes(cues[k].event))});
+ }
+}
 const voices=(()=>{
- const buffers=new Map(), loading=new Map(), heard=new Set();
+ const buffers=new Map(), loading=new Map(), heard=new Set(), eligible=new Set(), seen=new Set();
+ const priority={enter:1,retreat:2,tagged:3,blocked:4,scored:5};
  let active=null,source=null,gain=null,request=0,chapter=0,returnTo='choose';
- let readyAt=0,volume=.86,subtitles=true,offers=[],cheered=false;
+ let readyAt=0,volume=.86,subtitles=true,offers=[],bonus='',lastBonus='';
+ try{for(const k of JSON.parse(localStorage.getItem('snowball-seen')||'[]'))if(sceneKeys.includes(k))seen.add(k)}catch{}
  function load(id){
-  if(!ac||buffers.has(id))return Promise.resolve();
-  if(!loading.has(id)){
-   const job=fetch('./assets/audio/'+id+'.mp3').then(r=>{
-    if(!r.ok)throw Error(id);
+  const file=voiceClips[id][2];
+  if(!ac||!file||buffers.has(file))return Promise.resolve();
+  if(!loading.has(file)){
+   const job=fetch('./assets/audio/'+file+'.mp3').then(r=>{
+    if(!r.ok)throw Error(file);
     return r.arrayBuffer();
-   }).then(data=>ac.decodeAudioData(data)).then(buf=>buffers.set(id,buf))
-   .catch(()=>{}).finally(()=>loading.delete(id));
-   loading.set(id,job);
+   }).then(data=>ac.decodeAudioData(data)).then(buf=>buffers.set(file,buf))
+   .catch(()=>{}).finally(()=>loading.delete(file));
+   loading.set(file,job);
   }
-  return loading.get(id);
+  return loading.get(file);
+ }
+ function preload(who){
+  if(!sound||!ac||!volume)return;
+  for(const k of liveKeys)if(who.includes(cues[k].who))cues[k].ids.forEach(load);
  }
  function warm(){
   if(!ac)return;
   if(!gain){gain=ac.createGain();gain.gain.value=volume;gain.connect(ac.destination)}
-  Object.keys(voiceClips).forEach(load);
+  if(state==='pause'||state==='game')prepareRound();
+  else preload('P');
+ }
+ function prepareRound(){
+  preload(mode.waves[level-1].join(''));
  }
  function stop(){
   if(active&&!active.preview)readyAt=time+8;
@@ -77,33 +60,35 @@ const voices=(()=>{
   $('subtitle').hidden=true;
  }
  function reset(){
-  stop();heard.clear();readyAt=0;offers=[];cheered=false;
+  stop();heard.clear();readyAt=0;offers=[];eligible.clear();bonus='';
  }
  function paint(id){
-  const [who,art]=speakers[id.slice(-3)],text=voiceClips[id][0];
+  const [who,art]=speakers[id.slice(-3)], [text,,file]=voiceClips[id];
   if(state==='cast'){
    $('portrait').src='./assets/'+art+'.webp';
-   $('speaker').textContent=who;
+   $('speaker').textContent=who+(file?'':' · Caption only');
+   $('quote').className=text.length>65?'long':'';
    $('quote').textContent=text;
   }else if(subtitles){
    $('talker').textContent=who;
    $('words').textContent=text;
+   $('subtitle').className=text.length+who.length>32?'small':'';
    $('subtitle').hidden=false;
   }
  }
  function startLine(){
-  const a=active,id=a.list[a.i],buf=buffers.get(id);
+  const a=active,id=a.list[a.i], [,ms,file,offset=0]=voiceClips[id],buf=buffers.get(file);
   paint(id);
-  a.until=performance.now()+voiceClips[id][1];
+  a.until=performance.now()+ms;
   if(buf&&sound&&volume>0&&ac?.state==='running'){
    const node=ac.createBufferSource();
    node.buffer=buf;node.connect(gain);source=node;
    node.onended=()=>{if(node===source){source=null;a.until=0}};
-   node.start();
+   node.start(0,offset/1000,ms/1000);
   }
  }
- function play(key,list,preview=false){
-  active={key,list,preview,i:0,waiting:false};
+ function play(key,list,preview=false,gaps={}){
+  active={key,list,preview,gaps,i:0,waiting:false};
   startLine();
  }
  function step(){
@@ -113,12 +98,17 @@ const voices=(()=>{
   $('subtitle').hidden=true;
   if(++a.i<a.list.length){
    a.waiting=true;
-   a.until=performance.now()+(a.key==='uncle'?440:a.key==='roll'&&a.i===5?250:150);
+   a.until=performance.now()+(a.gaps[a.i]||150);
    return;
   }
   active=null;
   if(a.preview){
-   if(chapter<chapters.length-1)preview(chapter+1);
+   if(cues[a.key].slot){
+    seen.add(a.key);
+    try{localStorage.setItem('snowball-seen',JSON.stringify([...seen]))}catch{}
+   }
+   if(returnTo==='end')$('listen').textContent='Replay scene';
+   else if(chapter<chapters.length-1)preview(chapter+1);
    else $('listen').textContent='Play all again';
   }else readyAt=time+8;
  }
@@ -130,35 +120,55 @@ const voices=(()=>{
    gain.gain.setTargetAtTime(volume*.30,t,.012);
    gain.gain.setTargetAtTime(volume,t+.22,.065);
   }
-  // Finish the current line and drop the pending reply during a volley.
-  if(active.waiting){stop();readyAt=time+8}
+  if(active.waiting)stop();
   else active.list=active.list.slice(0,active.i+1);
  }
- function offer(key,priority){
-  if(key==='paper')cheered=true;
-  offers.push({key,priority});
+ function offer(event,who){
+  for(const k of sceneKeys){
+   const c=cues[k];
+   if(c.who===who&&c.event===event&&voiced(k)&&(!c.requires||seen.has(c.requires)))eligible.add(k);
+  }
+  if(priority[event])offers.push({event,who});
+ }
+ function finish(){
+  const options=[...eligible].filter(k=>!heard.has(k));
+  const fresh=options.filter(k=>!seen.has(k));
+  const other=options.filter(k=>k!==lastBonus);
+  bonus=random(fresh.length?fresh:other.length?other:options)||'';
+  if(bonus){
+   lastBonus=bonus;
+   $('bonus').textContent='★ Bonus · '+cues[bonus].title;
+  }
  }
  function flush(){
-  const choices=offers.sort((a,b)=>b.priority-a.priority);
+  const choices=offers.sort((a,b)=>priority[b.event]-priority[a.event]);
   offers=[];
-  if(state!=='game'||life<=0||active||time<readyAt||(!subtitles&&(!sound||!volume)))return;
-  const danger=shots.some(s=>s.from&&s.start+s.dur-time<.36);
-  if(danger)return;
-  for(const {key} of choices){
-   if(heard.has(key))continue;
-   let list=lines[key];
-   if(sound&&volume&&ac&&list.some(id=>!buffers.has(id)))continue;
-   if(key==='uncle'||key==='nose'||mode===modes.apocalypse||foes.some(f=>f.down==null&&!f.threw&&f.fire-time<1.25))list=list.slice(0,1);
-   heard.add(key);
-   play(key,list);
+  if(!choices.length||state!=='game'||life<=0||active||time<readyAt||(!subtitles&&(!sound||!volume)))return;
+  if(shots.some(s=>s.from&&s.start+s.dur-time<.36))return;
+  const quick=mode===modes.apocalypse||foes.some(f=>f.down==null&&!f.threw&&f.fire-time<1.25);
+  for(const {event,who} of choices){
+   if(event==='enter'&&Math.random()>(who==='S'?.5:.24))continue;
+   const keys=liveKeys.filter(k=>cues[k].who===who&&cues[k].event===event&&!heard.has(k));
+   const short=keys.filter(k=>cues[k].ids.length===1);
+   const pairs=keys.filter(k=>cues[k].ids.length===2);
+   let pool=quick?short:pairs.length&&Math.random()<.7?pairs:keys;
+   if(sound&&volume&&ac)pool=pool.filter(k=>cues[k].ids.every(id=>buffers.has(voiceClips[id][2])));
+   if(!pool.length)continue;
+   const key=random(pool);
+   heard.add(key);play(key,cues[key].ids);
    break;
   }
  }
  function preview(index){
   stop();
   chapter=index;
-  const ticket=request,[name,...groups]=chapters[index],list=groups.flatMap(g=>lines[g]);
-  $('chapter').textContent=(index+1)+' / '+chapters.length+'   ·   '+name;
+  const ticket=request,{keys}=chapters[index],list=[],gaps={};
+  for(const k of keys){
+   if(list.length)gaps[list.length]=660;
+   for(const [pos,ms] of Object.entries(cues[k].gaps||{}))gaps[list.length+Number(pos)]=ms;
+   list.push(...cues[k].ids);
+  }
+  $('chapter').value=String(index);
   $('speaker').textContent='';$('quote').textContent='Loading…';
   $('listen').textContent='Stop';
   $('portrait').src='./assets/'+speakers[list[0].slice(-3)][1]+'.webp';
@@ -169,11 +179,11 @@ const voices=(()=>{
   }
   Promise.all(list.map(load)).then(()=>{
    if(ticket!==request||state!=='cast')return;
-   if(!ac||ac.state!=='running'||list.some(id=>!buffers.has(id))){
+   if(!ac||ac.state!=='running'||list.some(id=>voiceClips[id][2]&&!buffers.has(voiceClips[id][2]))){
     $('quote').textContent='Audio unavailable. Tap to retry.';
     $('listen').textContent='Try again';return;
    }
-   play(groups[0],list,true);
+   play(keys[0],list,true,gaps);
   });
  }
  function open(index){
@@ -181,8 +191,10 @@ const voices=(()=>{
   wake();warm();setState('cast');preview(index);
  }
  function controls(){
+  chapters.forEach(({title},i)=>$('chapter').add(new Option((i+1)+' · '+title,String(i))));
+  $('chapter').onchange=e=>{wake();preview(Number(e.target.value))};
   $('hear').onclick=()=>open(0);
-  $('bonus').onclick=()=>open(chapters.length-1);
+  $('bonus').onclick=()=>open(chapters.findIndex(ch=>ch.keys[0]===bonus));
   $('leaveCast').onclick=()=>setState(returnTo);
   $('prevScene').onclick=()=>{wake();preview((chapter+chapters.length-1)%chapters.length)};
   $('nextScene').onclick=()=>{wake();preview((chapter+1)%chapters.length)};
@@ -205,6 +217,6 @@ const voices=(()=>{
    $('captions').setAttribute('aria-pressed',String(subtitles));
   };
  }
- return {warm,reset,stop,step,offer,flush,warning,controls,
-  get bonus(){return cheered},get closing(){return active?.key==='coach'||active?.key==='santa'}};
+ return {warm,prepareRound,reset,stop,step,offer,flush,warning,controls,finish,
+  get bonus(){return bonus},get closing(){return !!active&&!active.preview}};
 })();

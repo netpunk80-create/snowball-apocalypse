@@ -98,7 +98,7 @@ function start(){
  nextRound();setState('game');
 }
 function nextRound(){
- level++;foes=[];shots=[];bursts=[];aim=null;
+ level++;voices.prepareRound();foes=[];shots=[];bursts=[];aim=null;
  wave=0;pending=[];previousFort=null;volleys=0;
  grace=cool=duck=reload=0;banner=time+1.08;next=time+(level===1 ? .42 : 1.12);
  $('status').textContent='Round '+level;
@@ -110,7 +110,7 @@ function pause(){
  $('again').textContent='Resume';
 }
 function end(win){
- setState('end');$('heading').textContent='Merry Christmas!';
+ voices.finish();setState('end');$('heading').textContent='Merry Christmas!';
  $('message').textContent=(win?'You won the snowball fight!':'You got snowed in!')+'\n'+points.toLocaleString('en-US')+' points\n\nI wish we could all be outside throwing snowballs together. This is the next best thing.\n\nWith love, Russell';
  $('again').textContent='Play again';bell();
 }
@@ -144,8 +144,7 @@ function spawnWave(){
   used.add(f.lane);
   previousFort=f;
   const fire=time+delay+offset;
-  if(id==='E')voices.offer('names',1);
-  if(id==='S'&&Math.random()<.5)voices.offer('santa',1);
+  voices.offer('enter',id);
   foes.push({id,who,f,born:time,fire,threw:false});
  }
  volleys++;
@@ -177,28 +176,24 @@ function tick(dt){
    a.threw=true;voices.warning();chime(385,.06,.2,0,195);
    shots.push({from:a,start:time,dur:rule().flight,x:a.f.x,y:a.f.cy,tx:270,ty:825});
   }
-  if(time>a.fire+mode.retreat){a.down=time;pending.push(a.id);if(a.id==='P')voices.offer('retreat',2)}
+  if(time>a.fire+mode.retreat){a.down=time;pending.push(a.id);voices.offer('retreat',a.id)}
  }
  shots=shots.filter(s=>{
    if(time<s.start+s.dur)return true;
    if(s.from){
      if(time<duck){
-     if(s.from.id==='P')voices.offer('plan',4);
-     if(s.from.id==='M')voices.offer('lou',4);
+      voices.offer('blocked',s.from.id);
      splash(270,530,160,'Blocked!');chime(350)}
      else if(time>grace){
-      life--;grace=time+1.1;chime(240,.15,.4,0,68);splash(270,487,680);
+      life--;voices.offer('scored',s.from.id);grace=time+1.1;chime(240,.15,.4,0,68);splash(270,487,680);
       if(life<=0){voices.stop();modalAt=time+.7;aim=null}
      }
    }else if(s.target&&s.target.down==null&&foes.includes(s.target)){
     const a=s.target;a.down=time;points+=100;
-    if(a.id==='R'&&Math.random()<.35)voices.offer('nose',3);
-    if(a.id==='E')voices.offer('paper',3);
-    if(a.id==='G')voices.offer(Math.random()<.55?'pie':'good',3);
-    if(a.id==='S')voices.offer('coach',3);
+    voices.offer('tagged',a.id);
     splash(s.tx,s.ty,a.f.w,'+100');chime(885);chime(1320,.035,.25,.07);
    }else{
-    if(s.sawSnowman)voices.offer('uncle',2);
+    if(s.sawSnowman)voices.offer('player_miss','M');
     splash(s.tx,s.ty,80);
   }
    return false;
@@ -244,6 +239,7 @@ canvas.onpointerup=e=>{
  aim=null;
  if(line&&movement>23&&time>=reload&&time>=duck){
   showHint=false;reload=time+rule().reload;
+  if(foes.some(f=>f.id==='E'&&f.down==null))voices.offer('player_throw','E');
   shots.push({...line,sawSnowman:foes.some(f=>f.id==='M'&&f.down==null),x:270,y:815,start:time,dur:.18+(825-line.ty)*.00027});
   chime(550,.04,.17,0,130);
  }else if(movement<22&&time>=cool){
