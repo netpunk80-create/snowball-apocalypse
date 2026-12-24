@@ -79,3 +79,8 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 #musicStart{position:absolute;top:74.6%;left:30%;width:40%;height:4%;padding:0;color:#082551;font:850 3.7cqw system-ui;text-shadow:0 1px 3px white}
 #dialog:has(#voiceSettings:not([hidden])) .card{padding:4cqw}
 #voiceSettings input{height:8cqw}
+
+/* Leave the whole snow heap visible while the two speakers trade lines. */
+#subtitle.snowed{top:22%;transform:translate(-50%,-50%);width:87%;flex-direction:column;white-space:normal;text-align:center;border:.6cqw solid #ffca52;border-radius:4cqw;background:linear-gradient(#103c76f7,#041637fa);padding:2.7cqw 3cqw 3.3cqw;gap:1cqw;box-shadow:0 1cqw 1.8cqw #00132b55}
+#subtitle.snowed #talker{font:850 3.8cqw system-ui;letter-spacing:.02em;color:#ffdb78}
+#subtitle.snowed #words{font:italic 800 5.1cqw/1.18 system-ui;color:white;text-wrap:balance}

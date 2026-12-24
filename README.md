@@ -5,9 +5,11 @@
 
 ## Playing the game
 
-Open the [Christmas game](https://netpunk80-create.github.io/snowball-apocalypse/?v=9) on a phone in portrait orientation. Tap the title to start the Christmas music or go straight to Play. Choose a difficulty. Flick from the snowball toward an opponent. A longer drag helps choose between nearby targets. Tap the wall to take cover. The pause menu includes separate music and voice levels and a captions switch. A mouse works too.
+Open the [Christmas game](https://netpunk80-create.github.io/snowball-apocalypse/?v=10) on a phone in portrait orientation. Tap the title to start the Christmas music or go straight to Play. Choose a difficulty. Flick from the snowball toward an opponent. A longer drag helps choose between nearby targets. Tap the wall to take cover. The pause menu includes separate music and voice levels and a captions switch. A mouse works too.
 
 The five rounds have 6, 8, 10, 12 and 10 targets. Each ordinary hit earns 100 points. Three hits on the player end the game. At “FINISH THIS!” tap or flick anywhere on the field. The throw always lands, earns 500 points and knocks an opponent out for the rest of the match. Santa opens the fight and appears in every round. The first four finishers randomly select someone else. The fifth always buries Santa. The Christmas greeting appears after a win or loss. Play again resets the score and brings everyone back.
+
+After each finisher the opponent speaks from the snow pile. The Player Elf replies about 60% of the time. The first win on this browser always ends with the full Christmas exchange. Subsequent wins draw from all six Santa endings. Clearing site storage resets the first win. To hear all 26 exchanges, open **Play → Hear the cast** and select a **Snowed out** chapter.
 
 ## Running locally
 

@@ -9,11 +9,20 @@ const finishers=[
 ];
 const names={G:'Grandma',E:'Rival Elf',M:'Snowman',P:'Penguin',S:'Santa',R:'Reindeer'};
 const cueTime=()=>Math.floor(time*1000)/1000;
+// Only completing the match counts. Gallery previews and losses never use up
+// the Christmas greeting. Retain the flag in memory if storage is unavailable.
+let wonBefore=false;
+try{wonBefore=localStorage.getItem('snowball-won')==='1'}catch{}
+function pickExit(id){
+ const firstWin=id==='S'&&!wonBefore;
+ const key=firstWin?'OUT_06':random(exitKeys.filter(k=>cues[k].who===id));
+ return {key,reply:firstWin||Math.random()<.6};
+}
 function beginFinale(){
  const id=level===5?'S':random([...new Set(roundWaves.join(''))].filter(id=>id!=='S'));
  voices.stop();
  foes=[];shots=[];bursts=[];aim=null;
- finale={id,born:cueTime(),launch:null,queued:false,impact:null,...finishers[level-1]};
+ finale={id,...pickExit(id),born:cueTime(),launch:null,queued:false,impact:null,...finishers[level-1]};
  $('status').textContent='FINISH THIS! Flick or tap to bury '+names[id]+'.';
 }
 function stepFinale(){
@@ -22,10 +31,23 @@ function stepFinale(){
   if(f.queued&&time-f.born>=1.95)f.launch=cueTime();
  }else if(f.impact==null&&time>=f.launch+f.flight){
   f.impact=f.launch+f.flight;
-  eliminated.add(f.id);points+=500;
-  $('status').textContent=names[f.id]+' is out! 500 bonus points.';
- }else if(f.impact!=null&&time-f.impact>2.05){
-  if(level===5)end(true);else nextRound();
+  eliminated.add(f.id);
+ }else if(f.impact!=null&&time-f.impact>=1.30){
+  if(!f.spoken){
+   f.spoken=true;
+   voices.playExit(f.key,f.reply);
+  }
+  if(voices.closing)return;
+  if(f.reveal==null){
+   f.reveal=cueTime();points+=500;
+   $('status').textContent=names[f.id]+' is out! 500 bonus points.';
+  }
+  if(time-f.reveal<1.45)return;
+  if(level===5){
+   wonBefore=true;
+   try{localStorage.setItem('snowball-won','1')}catch{}
+   end(true);
+  }else nextRound();
  }
 }
 function star(x,y,r,angle){
@@ -72,7 +94,11 @@ function headline(str,t){
 function snowHeap(t){
  ctx.save();ctx.translate(270,573);
  const grow=clamp(t*6)+.13*Math.sin(clamp(t*3)*Math.PI);
- ctx.scale(grow,grow);
+ // A shiver just before the voice, then little movements from inside the heap.
+ const shiver=clamp(1-Math.abs(t-1.08)*4.4);
+ const wiggle=(voices.underSnow ? .72 : 0)+shiver;
+ ctx.rotate(wiggle*.026*Math.sin(27*t));
+ ctx.scale(grow*(1+.018*wiggle*Math.sin(t*33)),grow*(1+.045*wiggle*Math.cos(t*33)));
  stamp('heap',0,-108,470,295);
  for(let i=0;i<10;i++)star(123*Math.sin(i*73),-166+Math.cos(i*4)*49,3+2*Math.sin(t*6+i),t+i);
  ctx.restore();
@@ -122,9 +148,14 @@ function drawFinale(){
  const released=flying&&(!hit||b<.38);
  stamp(released?'release':'ready',270,released?834:841,446,released?261:246);
  if(flying&&!hit)superShot(f,clamp((time-f.launch)/f.flight));
- if(!hit||b>.17)headline(hit?'SNOWED OUT!':'FINISH THIS!',hit?b-.17:t);
- if(hit&&b>.28)label('+500',270,267,52,'#ffdf59');
- const word=hit?names[f.id]+' is out!':flying||f.queued?f.name+'!':'Flick or tap to throw';
- plate(107,617,326,54,'#061c42f5','#ffcf4b');label(word,270,643,25,'#fff6ce');
+ if(!hit)headline('FINISH THIS!',t);
+ if(f.reveal!=null){
+  headline('SNOWED OUT!',time-f.reveal);
+  if(time-f.reveal>.12)label('+500',270,267,52,'#ffdf59');
+ }
+ if(!hit||f.reveal!=null){
+  const word=hit?names[f.id]+' is out!':flying||f.queued?f.name+'!':'Flick or tap to throw';
+  plate(107,617,326,54,'#061c42f5','#ffcf4b');label(word,270,643,25,'#fff6ce');
+ }
  ctx.restore();
 }

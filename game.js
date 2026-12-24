@@ -110,7 +110,7 @@ function audioIcon(){
 audioIcon();
 $('toggle').onclick=document.querySelector('.sound').onclick=()=>{sound=!sound;wake();audioIcon();if(sound)voices.warm();chime(990)};
 function setState(s){
- voices.stop();
+ voices.transition(s);
  state=s;aim=null;soundtrack.prepare();soundtrack.step();
  $('cast').hidden=s!=='cast';
  $('bonus').hidden=s!=='end'||!voices.bonus;

@@ -9,7 +9,8 @@ const speakers={
 // Keep partial recordings out of live matches, where a silent reply could be confusing.
 const voiced=key=>cues[key].ids.every(id=>voiceClips[id][2]);
 const sceneKeys=Object.keys(cues).filter(k=>cues[k].slot);
-const liveKeys=Object.keys(cues).filter(k=>!cues[k].slot&&voiced(k));
+const exitKeys=Object.keys(cues).filter(k=>cues[k].event==='out');
+const liveKeys=Object.keys(cues).filter(k=>!cues[k].slot&&cues[k].event!=='out'&&voiced(k));
 const chapters=[];
 for(const key of [...sceneKeys.filter(voiced),...sceneKeys.filter(k=>!voiced(k))]){
  chapters.push({title:cues[key].title,keys:[key]});
@@ -19,6 +20,11 @@ for(const code of ['PEN','REI','SNW','GRA','EOM','SAN']){
  for(const [name,events] of [['Entrances',['enter']],['Hits',['tagged']],['Comebacks',['scored','blocked','retreat']]]){
   chapters.push({title:speakers[code][0]+' · '+name,keys:keys.filter(k=>events.includes(cues[k].event))});
  }
+}
+// Keep all the original chapter numbers. The gallery always plays both halves.
+for(const code of ['SAN','GRA','PEN','REI','EOM','SNW']){
+ const keys=exitKeys.filter(k=>cues[k].ids[0].endsWith(code));
+ chapters.push({title:speakers[code][0]+' · Snowed out',keys});
 }
 const voices=(()=>{
  const buffers=new Map(), loading=new Map(), heard=new Set(), eligible=new Set(), seen=new Set();
@@ -50,10 +56,15 @@ const voices=(()=>{
   else preload('SP');
  }
  function prepareRound(){
-  preload(roundWaves.join(''));
+  const cast=roundWaves.join('');
+  preload(cast);
+  if(sound&&volume&&ac)for(const k of exitKeys){
+   const who=cues[k].who;
+   if(level===5?who==='S':who!=='S'&&cast.includes(who))cues[k].ids.forEach(load);
+  }
  }
  function stop(){
-  if(active&&!active.preview)readyAt=time+8;
+  if(active&&!active.preview&&cues[active.key].event!=='out')readyAt=time+8;
   request++;
   if(source){source.onended=null;source.stop();source=null}
   active=null;
@@ -72,28 +83,53 @@ const voices=(()=>{
   }else if(subtitles){
    $('talker').textContent=who;
    $('words').textContent=text;
-   $('subtitle').className=text.length+who.length>32?'small':'';
+   $('subtitle').className=id.startsWith('OUT_')?'snowed':text.length+who.length>32?'small':'';
    $('subtitle').hidden=false;
   }
  }
- function startLine(){
+ function startLine(skip=0){
   const a=active,id=a.list[a.i], [,ms,file,offset=0]=voiceClips[id],buf=buffers.get(file);
+  const remaining=Math.max(0,ms-skip);
   paint(id);
-  a.until=performance.now()+ms;
-  if(buf&&sound&&volume>0&&ac?.state==='running'){
+  a.until=performance.now()+remaining;
+  if(remaining&&buf&&sound&&volume>0&&ac?.state==='running'){
    const node=ac.createBufferSource();
    node.buffer=buf;node.connect(gain);source=node;
    node.onended=()=>{if(node===source){source=null;a.until=0}};
-   node.start(0,offset/1000,ms/1000);
+   node.start(0,(offset+skip)/1000,remaining/1000);
   }
  }
  function play(key,list,preview=false,gaps={}){
   active={key,list,preview,gaps,i:0,waiting:false};
   startLine();
  }
+ // Preserve the line or the gap between speakers across a phone interruption.
+ function transition(next){
+  const a=active;
+  if(a&&cues[a.key].event==='out'&&!a.preview){
+   if(next==='pause'){
+    a.left=Math.max(0,a.until-performance.now());
+    if(source){source.onended=null;source.stop();source=null}
+    $('subtitle').hidden=true;
+    return;
+   }
+   if(next==='game'&&a.left!=null){
+    const left=a.left;delete a.left;
+    if(a.waiting)a.until=performance.now()+left;
+    else startLine(Math.max(0,voiceClips[a.list[a.i]][1]-left));
+    return;
+   }
+  }
+  stop();
+ }
+ function playExit(key,reply){
+  const c=cues[key];
+  if(!subtitles&&(!sound||!volume))return;
+  play(key,reply?c.ids:c.ids.slice(0,1),false,c.gaps);
+ }
  function step(){
   const a=active;
-  if(!a||source||performance.now()<a.until)return;
+  if(!a||a.left!=null||source||performance.now()<a.until)return;
   if(a.waiting){a.waiting=false;startLine();return}
   $('subtitle').hidden=true;
   if(++a.i<a.list.length){
@@ -110,7 +146,7 @@ const voices=(()=>{
    if(returnTo==='end')$('listen').textContent='Replay scene';
    else if(chapter<chapters.length-1)preview(chapter+1);
    else $('listen').textContent='Play all again';
-  }else readyAt=time+8;
+  }else if(cues[a.key].event!=='out')readyAt=time+8;
  }
  function warning(){
   if(!active||active.preview)return;
@@ -226,6 +262,7 @@ const voices=(()=>{
    $('captions').setAttribute('aria-pressed',String(subtitles));
   };
  }
- return {warm,prepareRound,reset,stop,step,offer,flush,warning,controls,finish,
+ return {warm,prepareRound,playExit,transition,
+  get underSnow(){return !!active&&!active.preview&&cues[active.key].event==='out'&&!active.waiting&&active.i===0},reset,stop,step,offer,flush,warning,controls,finish,
   get volume(){return volume},get bonus(){return bonus},get closing(){return !!active&&!active.preview}};
 })();

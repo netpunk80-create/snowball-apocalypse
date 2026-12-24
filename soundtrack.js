@@ -44,6 +44,7 @@ const soundtrack=(()=>{
    if(!track)track=play(theme,true,offset,0);
    let mix=state==='end' ? .36 : .72;
    if(inGame)mix=finale||voices.closing ? .15 : .41;
+   if(inGame&&finale?.impact!=null&&finale.reveal==null)mix=level===5 ? .045 : .075;
    const volume=slider*mix;
    if(volume!==track.volume){
     track.g.gain.setTargetAtTime(volume,ac.currentTime,volume<track.volume ? .042 : .21);
