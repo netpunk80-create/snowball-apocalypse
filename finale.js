@@ -32,7 +32,12 @@ function stepFinale(){
  }else if(f.impact==null&&time>=f.launch+f.flight){
   f.impact=f.launch+f.flight;
   eliminated.add(f.id);
- }else if(f.impact!=null&&time-f.impact>=1.30){
+  f.talkAt=f.impact+1.30;
+ }else if(f.impact!=null&&time>=f.talkAt){
+  // Let Santa and the Elf have the last word before the Christmas card.
+  if(level===5&&!f.celebrated){
+   f.celebrated=true;announce('victory','VICTORY!',2.45);return;
+  }
   if(!f.spoken){
    f.spoken=true;
    voices.playExit(f.key,f.reply);
@@ -95,7 +100,7 @@ function snowHeap(t){
  ctx.save();ctx.translate(270,573);
  const grow=clamp(t*6)+.13*Math.sin(clamp(t*3)*Math.PI);
  // A shiver just before the voice, then little movements from inside the heap.
- const shiver=clamp(1-Math.abs(t-1.08)*4.4);
+ const shiver=clamp(1-Math.abs(time-finale.talkAt+.22)*4.4);
  const wiggle=(voices.underSnow ? .72 : 0)+shiver;
  ctx.rotate(wiggle*.026*Math.sin(27*t));
  ctx.scale(grow*(1+.018*wiggle*Math.sin(t*33)),grow*(1+.045*wiggle*Math.cos(t*33)));

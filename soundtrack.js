@@ -16,7 +16,9 @@ const soundtrack=(()=>{
   if(!sound||!ac)return;
   if(state==='home'||state==='choose'||state==='end')load('title');
   if(state==='game'||state==='choose'||state==='pause'){
-   load('battle');load('finish');
+   load('round'+(state==='choose'?1:level));
+   load('defeat');load('battle');load('finish');
+   if(level===5)load('victory');
    if(level)load('hit'+level);
   }
  }
@@ -45,6 +47,7 @@ const soundtrack=(()=>{
    let mix=state==='end' ? .36 : .72;
    if(inGame)mix=finale||voices.closing ? .15 : .41;
    if(inGame&&finale?.impact!=null&&finale.reveal==null)mix=level===5 ? .045 : .075;
+   if(inGame&&announcement)mix=.10;
    const volume=slider*mix;
    if(volume!==track.volume){
     track.g.gain.setTargetAtTime(volume,ac.currentTime,volume<track.volume ? .042 : .21);
@@ -52,11 +55,15 @@ const soundtrack=(()=>{
    }
   }
   // Use game time for the one-shots, so a pause resumes the correct sound at the right frame.
-  const cue=enabled&&inGame&&finale?(finale.launch==null?'finish':'hit'+level):null;
+  let cue=null;
+  if(enabled&&inGame){
+   if(announcement)cue=announcement.key;
+   else if(finale&&!finale.celebrated)cue=finale.launch==null?'finish':'hit'+level;
+  }
   if(fx&&fx.key!==cue){fx.node.stop();fx=null}
   if(!fx&&cue&&cache.has(cue)){
-   const elapsed=Math.max(0,time-(finale.launch??finale.born));
-   const volume=cue==='finish'?voices.volume:.84;
+   const elapsed=Math.max(0,time-(announcement?.start??finale.launch??finale.born));
+   const volume=announcement||cue==='finish'?voices.volume:.84;
    if(volume&&elapsed<cache.get(cue).duration)fx=play(cue,false,elapsed,volume);
   }
  }
@@ -73,5 +80,8 @@ const soundtrack=(()=>{
   };
   $('home').onclick=e=>{if(e.target===$('home')||e.target.className==='brand')wake()};
  }
- return {step,prepare,controls};
+ function ready(key){
+  return !sound||!voices.volume||!ac||cache.has(key)||!loading.has(key);
+ }
+ return {step,prepare,controls,ready};
 })();

@@ -88,8 +88,57 @@ function buildWaves(){
 let wave,pending=[],previousFort,volleys=0;
 const playerRole='elf';
 const flakes=Array.from({length:64},()=>[Math.random()*540,Math.random()*960,Math.random()*1.45+.4]);
-let state='loading',time=0,clock=0,life,level,points,next,foes=[],shots=[],bursts=[],aim,reload,duck,cool,grace,banner,showHint,modalAt;
-let sound=true,ac;
+let state='loading',time=0,clock=0,life,level,points,next,foes=[],shots=[],bursts=[],aim,reload,duck,cool,grace,showHint,modalAt;
+let sound=true,ac,announcement=null,roundStart=0;
+// Offsets in the edited recordings. The first word and FIGHT share one clip.
+const introductions=[
+ ['ROUND ONE',1.55,2.94],['ROUND TWO',1.57,2.88],['ROUND THREE',1.56,3],
+ ['ROUND FOUR',1.63,3.06],['FINAL ROUND',1.62,3.22]
+];
+function announce(key,title,duration,fightAt=null){
+ announcement={key,title,duration,fightAt,start:time,waiting:0};
+ $('status').textContent=title;
+}
+function advanceCall(dt){
+ const a=announcement;
+ // Give slow phones a short buffer before starting without audio.
+ if(!soundtrack.ready(a.key)&&a.waiting<.85){
+  a.waiting+=dt;a.start=time;return;
+ }
+ const age=time-a.start;
+ if(a.fightAt!=null&&!a.fighting&&age>=a.fightAt){
+  a.fighting=true;$('status').textContent='Fight!';
+ }
+ if(age<a.duration)return;
+ announcement=null;
+ if(a.key==='defeat'){end(false);return}
+ if(a.key==='victory'){finale.talkAt=time+.38;return}
+ roundStart=time;next=time;
+}
+function drawCall(){
+ const a=announcement;
+ const age=time-a.start;
+ const intro=a.fightAt!=null;
+ ctx.save();
+ if(intro||a.key==='defeat'){
+  const shade=ctx.createLinearGradient(0,182,0,630);
+  shade.addColorStop(0,'#041c4e00');shade.addColorStop(.47,'#041238ad');shade.addColorStop(1,'#041c4e00');
+  ctx.fillStyle=shade;ctx.fillRect(0,182,540,448);
+  ctx.translate(0,206);
+ }
+ const pop=age-(a.fighting?a.fightAt:0);
+ headline(a.fighting?'FIGHT!':a.title,pop);
+ if(intro){
+  const tip=level===1?'Flick to throw • Tap your wall to duck':
+   level===2&&eliminated.has('G')&&mode!==modes.apocalypse?'Watch the rival elf!':mode.tips[level-1];
+  const size=level===1?19:23;
+  ctx.font='900 '+size+'px system-ui, sans-serif';
+  const w=Math.min(498,ctx.measureText(tip).width+46);
+  plate(270-w/2,266,w,54,'#061c42ee','#ffe18b');
+  label(tip,270,292,size,'#fff4c7');
+ }
+ ctx.restore();
+}
 voices.controls();soundtrack.controls();
 function wake(){
   try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume().then(()=>{$('musicStart').hidden=true}).catch(()=>{});soundtrack.prepare();}catch{}
@@ -126,8 +175,9 @@ function start(){
 function nextRound(){
  level++;finale=null;roundWaves=buildWaves();voices.prepareRound();soundtrack.prepare();foes=[];shots=[];bursts=[];aim=null;
  wave=0;pending=[];previousFort=null;volleys=0;
- grace=cool=duck=reload=0;banner=time+1.08;next=time+(level===1 ? .42 : 1.12);
- $('status').textContent='Round '+level;
+ grace=cool=duck=reload=0;next=Infinity;
+ const [title,fightAt,duration]=introductions[level-1];
+ announce('round'+level,title,duration,fightAt);
 }
 function pause(){
  if(state!=='game')return;
@@ -180,12 +230,16 @@ function spawnWave(){
 function splash(x,y,w,word=''){bursts.push({x,y,w,word,t:time})}
 function tick(dt){
  time+=dt;
+ if(announcement){advanceCall(dt);return}
  if(finale){stepFinale();return}
  if(modalAt!=null){
   if(time>=modalAt){
     if(life>0&&voices.closing&&time<modalAt+3.3)return;
     modalAt=null;
-    if(life<=0)end(false);else beginFinale()
+    if(life<=0){
+     foes=[];shots=[];bursts=[];
+     announce('defeat','DEFEAT!',2.18);
+    }else beginFinale()
   }
   return;
  }
@@ -251,7 +305,7 @@ function target(p){
  return {tx:Math.max(10,Math.min(530,270+dx/dy*485)),ty:Math.max(187,Math.min(620,825-len*2.35))};
 }
 canvas.onpointerdown=e=>{
- if(state!=='game'||modalAt!=null||aim||e.button!==0)return;
+ if(state!=='game'||announcement||modalAt!=null||aim||e.button!==0)return;
  const p=pos(e);
  if(finale||p.y>665){
   canvas.setPointerCapture(e.pointerId);aim={...p,id:e.pointerId};
@@ -337,7 +391,7 @@ function draw(){
  }
  stamp('village',270,480,540,960);
  if(state==='choose'||state==='cast'){snow();return}
- if(finale){drawFinale();hud();return}
+ if(finale){drawFinale();if(announcement)drawCall();hud();return}
  for(const f of forts)drawFort(f);
  snow();
  if(aim?.pointer&&time>=reload&&time>=duck){
@@ -360,13 +414,10 @@ function draw(){
  if(b.word)label(b.word,b.x,b.y-26-age*65,24,'#fff2aa');
  }
  if(hide>.5)label('Behind cover',270,632,21);
- if(showHint&&level===1&&time<6&&!aim&&hide===0&&life>0){
+ if(!announcement&&showHint&&level===1&&time-roundStart<5.58&&!aim&&hide===0&&life>0){
   plate(60,597,420,74,'#061c42ef','#fff3b5');label('You’re Santa’s newest '+playerRole+'!',270,618,23,'#ffe3a1');label('Flick to throw • Tap your wall to duck',270,648,18);
  }
- if(level>1&&time<banner&&!foes.length){
-  label('Round '+level,270,486,39);
-  label(level===2&&eliminated.has('G')&&mode!==modes.apocalypse?'Watch the rival elf!':mode.tips[level-1],270,530,24,'#ffe3a1');
- }
+ if(announcement)drawCall();
  hud();
 }
 let previous,lastPaint=-100;
