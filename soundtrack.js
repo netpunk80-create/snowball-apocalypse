@@ -1,0 +1,76 @@
+'use strict';
+// All audio uses the same gesture-unlocked Web Audio context as the cast.
+const soundtrack=(()=>{
+ const cache=new Map(),loading=new Map();
+ let track,fx,theme,slider=.65,offset=0;
+ function load(key){
+  if(!ac||cache.has(key)||loading.has(key))return;
+  const job=fetch('./assets/score/'+key+'.mp3').then(r=>{
+   if(!r.ok)throw Error(key);
+   return r.arrayBuffer();
+  }).then(data=>ac.decodeAudioData(data)).then(buf=>cache.set(key,buf))
+    .catch(()=>{}).finally(()=>loading.delete(key));
+  loading.set(key,job);
+ }
+ function prepare(){
+  if(!sound||!ac)return;
+  if(state==='home'||state==='choose'||state==='end')load('title');
+  if(state==='game'||state==='choose'||state==='pause'){
+   load('battle');load('finish');
+   if(level)load('hit'+level);
+  }
+ }
+ function play(key,loop,start,volume){
+  const node=ac.createBufferSource(),g=ac.createGain();
+  node.buffer=cache.get(key);node.loop=loop;
+  node.connect(g).connect(ac.destination);
+  g.gain.value=volume;
+  node.start(0,Math.max(0,start));
+  return {key,node,g,origin:ac.currentTime-start,volume};
+ }
+ function step(){
+  if(!ac)return;
+  const enabled=sound&&!document.hidden;
+  const inGame=state==='game',paused=state==='pause';
+  const desired=inGame||paused?'battle':'title';
+  const audible=enabled&&!paused&&state!=='cast'&&slider>0;
+  if(track&&(desired!==theme||!audible)){
+   offset=(ac.currentTime-track.origin)%track.node.buffer.duration;
+   track.g.gain.setTargetAtTime(0,ac.currentTime,.024);
+   track.node.stop(ac.currentTime+.15);track=null;
+  }
+  if(theme!==desired){theme=desired;offset=0}
+  if(audible&&cache.has(theme)){
+   if(!track)track=play(theme,true,offset,0);
+   let mix=state==='end' ? .36 : .72;
+   if(inGame)mix=finale||voices.closing ? .15 : .41;
+   const volume=slider*mix;
+   if(volume!==track.volume){
+    track.g.gain.setTargetAtTime(volume,ac.currentTime,volume<track.volume ? .042 : .21);
+    track.volume=volume;
+   }
+  }
+  // Use game time for the one-shots, so a pause resumes the correct sound at the right frame.
+  const cue=enabled&&inGame&&finale?(finale.launch==null?'finish':'hit'+level):null;
+  if(fx&&fx.key!==cue){fx.node.stop();fx=null}
+  if(!fx&&cue&&cache.has(cue)){
+   const elapsed=Math.max(0,time-(finale.launch??finale.born));
+   const volume=cue==='finish'?voices.volume:.84;
+   if(volume&&elapsed<cache.get(cue).duration)fx=play(cue,false,elapsed,volume);
+  }
+ }
+ function controls(){
+  $('levelMusic').oninput=e=>{
+   slider=Number(e.target.value)/100;
+   $('musicValue').textContent=e.target.value+'%';
+   if(slider&&!sound){sound=true;audioIcon()}
+   wake();prepare();
+  };
+  $('musicStart').onclick=()=>{
+   if(!slider){slider=.65;$('levelMusic').value=65;$('musicValue').textContent='65%'}
+   sound=true;audioIcon();wake();
+  };
+  $('home').onclick=e=>{if(e.target===$('home')||e.target.className==='brand')wake()};
+ }
+ return {step,prepare,controls};
+})();

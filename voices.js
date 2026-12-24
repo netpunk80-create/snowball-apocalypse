@@ -50,7 +50,7 @@ const voices=(()=>{
   else preload('P');
  }
  function prepareRound(){
-  preload(mode.waves[level-1].join(''));
+  preload(roundWaves.join(''));
  }
  function stop(){
   if(active&&!active.preview)readyAt=time+8;
@@ -219,5 +219,5 @@ const voices=(()=>{
   };
  }
  return {warm,prepareRound,reset,stop,step,offer,flush,warning,controls,finish,
-  get bonus(){return bonus},get closing(){return !!active&&!active.preview}};
+  get volume(){return volume},get bonus(){return bonus},get closing(){return !!active&&!active.preview}};
 })();

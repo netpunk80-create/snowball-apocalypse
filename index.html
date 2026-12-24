@@ -7,12 +7,13 @@
 <meta name="description" content="An RDG Interactive Christmas Special. Bring mittens.">
 <title>Snowball Apocalypse • RDG Interactive</title>
 <link rel="icon" href="./assets/ui/heart.webp">
-<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./style.css?v=8">
 </head>
 <body>
 <main aria-label="Snowball Apocalypse">
 <canvas width="1080" height="1920" aria-label="Flick from the snowball toward an opponent. Tap your wall to duck."></canvas>
 <section id="home" aria-label="Snowball Apocalypse. An RDG Interactive Christmas Special.">
+<button id="musicStart" class="link">♫ Tap for music</button>
 <button id="play" disabled>Loading</button>
 <button class="sound" aria-label="Sound" aria-pressed="true"></button>
 <img class="brand" src="./assets/ui/rdg.webp" alt="RDG Interactive">
@@ -60,6 +61,8 @@
 <button id="again">Resume</button>
 <button id="bonus" class="link" hidden>★ Bonus scene</button>
 <div id="voiceSettings" hidden>
+ <label for="levelMusic">Music volume <span id="musicValue">65%</span></label>
+ <input id="levelMusic" type="range" min="0" max="100" value="65">
  <label for="levelVoice">Voice volume <span id="volValue">86%</span></label>
  <input id="levelVoice" type="range" min="0" max="100" value="86">
  <button id="captions" class="link" aria-pressed="true">Captions on</button>
@@ -72,7 +75,9 @@
 <div id="status" role="status"></div>
 </main>
 <script src="./dialogue.js?v=7"></script>
-<script src="./voices.js?v=7"></script>
-<script src="./game.js?v=7"></script>
+<script src="./voices.js?v=8"></script>
+<script src="./soundtrack.js?v=8"></script>
+<script src="./finale.js?v=8"></script>
+<script src="./game.js?v=8"></script>
 </body>
 </html>

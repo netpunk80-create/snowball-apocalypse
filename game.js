@@ -4,7 +4,7 @@ const $ = id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 ctx.scale(2,2);
 ctx.imageSmoothingQuality='high';
-const files=['ui/title','ui/heart','ui/pause','field/village','field/fort','field/cover','field/splash','player/ready','player/release','player/ball'];
+const files=['finale/heap','ui/title','ui/heart','ui/pause','field/village','field/fort','field/cover','field/splash','player/ready','player/release','player/ball'];
 // One hit per opponent. Offsets keep the existing windup timing for each wave.
 const roster={
  P:{who:'penguin',offset:0},
@@ -16,6 +16,7 @@ const roster={
 };
 const cast=Object.values(roster).map(opponent=>opponent.who);
 for(const who of cast) for(const pose of ['peek','windup','throw']) files.push('cast/'+who+'-'+pose);
+for(const who of cast)files.push('finale/'+who+'-dizzy');
 const images={};
 function preload(name){
   let img=images[name.split('/')[1]]=new Image();
@@ -59,14 +60,38 @@ for(const m of Object.values(modes)){
 }
 let mode=modes.naughty;
 const rule=()=>mode.rules[level-1];
+let roundWaves=[],finale=null;
+const eliminated=new Set();
+// Play each schedule twice. Replace retired opponents without putting the
+// same character at two forts, splitting volleys when the cast gets small.
+function buildWaves(){
+ const pool=Object.keys(roster).filter(id=>!eliminated.has(id)&&(id!=='S'||level===5));
+ const uses=Object.fromEntries(pool.map(id=>[id,0]));
+ const waves=[];
+ const schedule=mode.waves[level-1];
+ for(const group of [...schedule,...schedule]){
+  let wave='';
+  for(let id of group){
+   if(wave.length===pool.length){waves.push(wave);wave=''}
+   if(!pool.includes(id)||wave.includes(id)){
+    const options=pool.filter(x=>!wave.includes(x));
+    const min=Math.min(...options.map(x=>uses[x]));
+    id=random(options.filter(x=>uses[x]===min));
+   }
+   uses[id]++;wave+=id;
+  }
+  waves.push(wave);
+ }
+ return waves;
+}
 let wave,pending=[],previousFort,volleys=0;
 const playerRole='elf';
 const flakes=Array.from({length:64},()=>[Math.random()*540,Math.random()*960,Math.random()*1.45+.4]);
 let state='loading',time=0,clock=0,life,level,points,next,foes=[],shots=[],bursts=[],aim,reload,duck,cool,grace,banner,showHint,modalAt;
 let sound=true,ac;
-voices.controls();
+voices.controls();soundtrack.controls();
 function wake(){
-  try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});}catch{}
+  try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume().then(()=>{$('musicStart').hidden=true}).catch(()=>{});soundtrack.prepare();}catch{}
 }
 function chime(hz,volume=.05,duration=.25,delay=0,end=hz){
   if(!sound||!ac)return;
@@ -75,17 +100,17 @@ function chime(hz,volume=.05,duration=.25,delay=0,end=hz){
   g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+duration);
 }
-const bell=()=>[784,988,1175].forEach((n,i)=>chime(n,.045,.35,i*.08));
+
 function audioIcon(){
  const b=document.querySelector('.sound');b.setAttribute('aria-pressed',String(sound));
  b.innerHTML='<svg viewBox="0 0 32 32" fill="white"><path d="M3 11H9L16 5V27L9 21H3Z"/><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" d="'+(sound?'M20 11 Q25 16 20 21 M24 7 Q33 16 24 25':'M21 12L29 20 M29 12L21 20')+'"/></svg>';
  $('toggle').textContent=sound?'Sound on':'Sound off';
 }
 audioIcon();
-$('toggle').onclick=document.querySelector('.sound').onclick=()=>{wake();sound=!sound;audioIcon();if(sound)voices.warm();chime(990)};
+$('toggle').onclick=document.querySelector('.sound').onclick=()=>{sound=!sound;wake();audioIcon();if(sound)voices.warm();chime(990)};
 function setState(s){
  voices.stop();
- state=s;aim=null;
+ state=s;aim=null;soundtrack.prepare();soundtrack.step();
  $('cast').hidden=s!=='cast';
  $('bonus').hidden=s!=='end'||!voices.bonus;
  $('voiceSettings').hidden=s!=='pause';
@@ -94,11 +119,11 @@ function setState(s){
  $('change').hidden=s!=='end';$('modeName').textContent=mode.name;
 }
 function start(){
- wake();voices.warm();voices.reset();bell();time=0;modalAt=null;points=0;life=3;level=0;showHint=true;
+ wake();voices.warm();voices.reset();eliminated.clear();time=0;modalAt=null;points=0;life=3;level=0;showHint=true;
  nextRound();setState('game');
 }
 function nextRound(){
- level++;voices.prepareRound();foes=[];shots=[];bursts=[];aim=null;
+ level++;finale=null;roundWaves=buildWaves();voices.prepareRound();soundtrack.prepare();foes=[];shots=[];bursts=[];aim=null;
  wave=0;pending=[];previousFort=null;volleys=0;
  grace=cool=duck=reload=0;banner=time+1.08;next=time+(level===1 ? .42 : 1.12);
  $('status').textContent='Round '+level;
@@ -107,12 +132,13 @@ function pause(){
  if(state!=='game')return;
  setState('pause');$('heading').textContent='Time out!';
  $('message').textContent='You’re Santa’s newest '+playerRole+'.\nFlick up to throw. Tap the wall to duck.\nA raised snowball means trouble.\nThree hits end the fight.';
+ if(finale)$('message').textContent=finale.impact!=null?names[finale.id]+' is out!':finale.launch==null?'Flick or tap anywhere on the field. Your finishing snowball can’t miss!':'Your finishing snowball is on its way!';
  $('again').textContent='Resume';
 }
 function end(win){
  voices.finish();setState('end');$('heading').textContent='Merry Christmas!';
  $('message').textContent=(win?'You won the snowball fight!':'You got snowed in!')+'\n'+points.toLocaleString('en-US')+' points\n\nI wish we could all be outside throwing snowballs together. This is the next best thing.\n\nWith love, Russell';
- $('again').textContent='Play again';bell();
+ $('again').textContent='Play again';
 }
 function chooseMode(){
  wake();voices.warm();setState('choose');
@@ -127,10 +153,10 @@ for(const [id,preset] of Object.entries(modes)){
 $('pause').onclick=pause;
 $('again').onclick=()=>{wake();if(state==='pause')setState('game');else start()};
 $('menu').onclick=()=>setState('home');
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='cast')$('leaveCast').click();else pause()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='cast')$('leaveCast').click();else pause()}soundtrack.step()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state==='cast')$('leaveCast').click();else if(state==='choose')setState('home');else if(state==='pause')setState('game');else pause()}});
 function spawnWave(){
- const group=pending.length?pending.splice(0):[...mode.waves[level-1][wave++]];
+ const group=pending.length?pending.splice(0):[...roundWaves[wave++]];
  const first=level===1&&volleys===0;
  const used=new Set();
  // Stagger launches just enough that a late duck can stop a whole volley.
@@ -153,18 +179,19 @@ function spawnWave(){
 function splash(x,y,w,word=''){bursts.push({x,y,w,word,t:time})}
 function tick(dt){
  time+=dt;
+ if(finale){stepFinale();return}
  if(modalAt!=null){
   if(time>=modalAt){
-    if(life>0&&level===5&&voices.closing&&time<modalAt+3.3)return;
+    if(life>0&&voices.closing&&time<modalAt+3.3)return;
     modalAt=null;
-    if(life<=0||level===5)end(life>0);else{nextRound();bell()}
+    if(life<=0)end(false);else beginFinale()
   }
   return;
  }
  foes=foes.filter(a=>a.down==null||time<a.down+.27);
  // Resolve every airborne snowball, even when the last target is already down.
  if(!foes.length&&!shots.some(s=>s.from)){
-  if(!pending.length&&wave===mode.waves[level-1].length){
+  if(!pending.length&&wave===roundWaves.length){
    modalAt=time+.42;return
   }
   if(next===Infinity)next=time+mode.gap;
@@ -225,7 +252,7 @@ function target(p){
 canvas.onpointerdown=e=>{
  if(state!=='game'||modalAt!=null||aim||e.button!==0)return;
  const p=pos(e);
- if(p.y>665){
+ if(finale||p.y>665){
   canvas.setPointerCapture(e.pointerId);aim={...p,id:e.pointerId};
  }
 };
@@ -235,6 +262,7 @@ canvas.onpointermove=e=>{
 canvas.onpointercancel=()=>aim=null;
 canvas.onpointerup=e=>{
  if(!aim||aim.id!==e.pointerId||state!=='game')return;
+ if(finale){aim=null;finale.queued=true;return}
  const p=pos(e),line=target(p),movement=Math.hypot(aim.x-p.x,aim.y-p.y);
  aim=null;
  if(line&&movement>23&&time>=reload&&time>=duck){
@@ -308,6 +336,7 @@ function draw(){
  }
  stamp('village',270,480,540,960);
  if(state==='choose'||state==='cast'){snow();return}
+ if(finale){drawFinale();hud();return}
  for(const f of forts)drawFort(f);
  snow();
  if(aim?.pointer&&time>=reload&&time>=duck){
@@ -335,7 +364,7 @@ function draw(){
  }
  if(level>1&&time<banner&&!foes.length){
   label('Round '+level,270,486,39);
-  label(mode.tips[level-1],270,530,24,'#ffe3a1');
+  label(level===2&&eliminated.has('G')&&mode!==modes.apocalypse?'Watch the rival elf!':mode.tips[level-1],270,530,24,'#ffe3a1');
  }
  hud();
 }
@@ -345,6 +374,7 @@ function loop(now){
  if(state!=='pause'&&state!=='end')clock+=dt;
  voices.step();
  if(state==='game')tick(dt);
+ soundtrack.step();
  if(now-lastPaint>=1000/30-1){draw();lastPaint=now}
  requestAnimationFrame(loop);
 }

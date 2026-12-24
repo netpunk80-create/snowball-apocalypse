@@ -1,2 +1,28 @@
-# snowball-apocalypse
-Snowball Apocalypse • An RDG Interactive Christmas Special. A mobile snowball fight for friends and family.
+# Snowball Apocalypse
+*An RDG Interactive Christmas Special*
+
+**Peace on Earth has been temporarily suspended.**
+
+## Playing the game
+
+Open the [Christmas game](https://netpunk80-create.github.io/snowball-apocalypse/?v=8) on a phone in portrait orientation. Tap the title to start the Christmas music or go straight to Play. Choose a difficulty. Flick from the snowball toward an opponent. A longer drag helps choose between nearby targets. Tap the wall to take cover. The pause menu includes separate music and voice levels and a captions switch. A mouse works too.
+
+The five rounds have 6, 8, 10, 12 and 10 targets. Each ordinary hit earns 100 points. Three hits on the player end the game. At “FINISH THIS!” tap or flick anywhere on the field. The throw always lands, earns 500 points and knocks one random member of that round's cast out for the rest of the match. Santa joins in round five. The Christmas greeting appears after a win or loss. Play again resets the score and brings everyone back.
+
+## Running locally
+
+Serve this directory over HTTP, for example with `python -m http.server 8000`, and open [the local game](http://localhost:8000/). The relative audio requests require a web server.
+
+## GitHub Pages
+
+1. Extract this archive. Put the contents at the top of the repository so `index.html`, `game.js`, `style.css`, `.nojekyll` and `assets/` sit together. Keep the lowercase filenames. Commit to the branch you want to publish, normally `main`.
+2. In the repository, open **Settings → Pages**. Choose **Deploy from a branch**, select **main** and **/(root)**, then save. If the branch has a different name, select it instead.
+3. When deployment finishes, use the published Pages address from Settings. Open it on a phone, check the greeting and try a throw and a block before sharing. Anyone with the public link can play.
+
+[GitHub Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+All paths are relative. No dependency install, build command, server-side code, external APIs, keys or third-party assets are required. The source PNG archive can stay off the website. The game uses Canvas 2D, Pointer Events and optional Web Audio. Use a current browser. The game itself does not collect names or submit scores.
+
+## Art direction and changes
+
+See [ART-DIRECTION.md](ART-DIRECTION.md). The supplied logo, title artwork, heart and pause graphics live in `assets/ui/`. The six dizzy poses and snow heap are in `assets/finale/`. The two music loops, announcer and five special throws are in `assets/score/`. The Play and sound controls, score panel, aim guide and falling snow are drawn by the interface. To edit the greeting, change the text in the end function in `game.js`. The first version uses Russell's first name and an editable holiday message.

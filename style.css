@@ -59,8 +59,8 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 #listen{width:41cqw;font-size:4.2cqw;letter-spacing:0}
 #leaveCast{min-height:11cqw;font-size:4.6cqw}
 #voiceSettings{margin:2cqw auto;padding:3cqw 1cqw 0;border:solid #99ccff55;border-width:1px 0;font-size:4cqw;font-weight:650}
-#levelVoice{display:block;accent-color:#ffd760;margin:0 auto;height:9cqw;width:83%;touch-action:none}
-#volValue{color:#ffdf83}
+#levelMusic,#levelVoice{display:block;accent-color:#ffd760;margin:0 auto;height:9cqw;width:83%;touch-action:none}
+#musicValue,#volValue{color:#ffdf83}
 #captions,#toggle,#menu,#bonus{min-height:10cqw}
 #bonus{font-size:4.35cqw}
 
@@ -75,3 +75,7 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 #subtitle.small{font-size:3.17cqw}
 #subtitle.small #talker{font-size:3.1cqw}
 #bonus{font-size:4.1cqw}
+
+#musicStart{position:absolute;top:74.6%;left:30%;width:40%;height:4%;padding:0;color:#082551;font:850 3.7cqw system-ui;text-shadow:0 1px 3px white}
+#dialog:has(#voiceSettings:not([hidden])) .card{padding:4cqw}
+#voiceSettings input{height:8cqw}
