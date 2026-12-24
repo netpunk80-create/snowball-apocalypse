@@ -7,7 +7,7 @@
 <title>Merry Christmas from Colleen &amp; Russell Graves!</title>
 <meta name="description" content="Santa started it. Help Gary the elf finish it in Snowball Apocalypse. Bring mittens!">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://netpunk80-create.github.io/snowball-apocalypse/?v=16">
+<meta property="og:url" content="https://netpunk80-create.github.io/snowball-apocalypse/?v=17">
 <meta property="og:site_name" content="Snowball Apocalypse">
 <meta property="og:title" content="Merry Christmas from Colleen &amp; Russell Graves!">
 <meta property="og:description" content="Santa started it. Help Gary the elf finish it in Snowball Apocalypse. Bring mittens!">
@@ -25,7 +25,7 @@
 <link rel="image_src" href="https://netpunk80-create.github.io/snowball-apocalypse/assets/share/snowball-christmas.jpg">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/share/christmas-touch.png">
 <link rel="icon" href="./assets/ui/heart.webp">
-<link rel="stylesheet" href="./style.css?v=14">
+<link rel="stylesheet" href="./style.css?v=17">
 </head>
 <body>
 <main aria-label="Snowball Apocalypse">
@@ -52,7 +52,19 @@
     <span><strong>Christmas Apocalypse</strong><small>Hard • Fast triple attacks</small></span>
   </button>
   <div class="chooserLinks"><button id="back" class="link">‹ Back</button>
+   <button id="how" class="link">How to play</button>
    <button id="hear" class="link">Hear the cast</button></div>
+</section>
+<section id="tutorial" aria-label="How to play" hidden>
+ <div class="demoBar">
+  <span>HOW TO PLAY</span>
+  <button id="skipDemo" class="link">Skip ›</button>
+ </div>
+ <div class="demoCaption" aria-live="polite" aria-atomic="true">
+  <b id="demoStep"></b><h1 id="demoTitle"></h1>
+  <p id="demoTip"></p>
+ </div>
+ <div class="demoTrack" aria-hidden="true"><i id="demoTime"></i></div>
 </section>
 <div id="subtitle" hidden><b id="talker"></b><span id="words"></span></div>
 <section id="cast" aria-label="Hear the cast" hidden>
@@ -102,6 +114,6 @@
 <script src="./voices.js?v=14"></script>
 <script src="./soundtrack.js?v=13"></script>
 <script src="./finale.js?v=14"></script>
-<script src="./game.js?v=14"></script>
+<script src="./game.js?v=17"></script>
 </body>
 </html>

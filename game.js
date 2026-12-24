@@ -37,20 +37,20 @@ const forts=[
 // round and faces the last finisher. The other slots rotate among survivors.
 const modes={
  nice:{
-  name:'Nice List',first:4.5,cover:.85,cooldown:1.12,retreat:1.5,gap:.27,
+  name:'Nice List',first:4.5,cover:.96,cooldown:1.06,retreat:1.5,gap:.27,
   waves:[['S','P','R','M','S','P'],['G','E','S','R','P','E','S','G'],['S','G','R','E','P','M','S','E','G','R'],['G','S','M','E','S','P','G','S','R','M','S','E'],['S','E','S','P','S','R','S','G','S','M']],
   tips:['','Watch Grandma’s arm!','Watch for snowballs!','Here comes more snow!','Santa’s last stand!'],
   // Throw delay, flight time, aim tolerance (radians), player reload.
   tuning:[[3.1,1.45,.245,.34],[2.9,1.38,.235,.34],[2.65,1.32,.23,.34],[2.45,1.25,.225,.34],[2.2,1.2,.225,.34]]
  },
  naughty:{
-  name:'Naughty List',first:3.6,cover:.68,cooldown:1.05,retreat:1.05,gap:.19,
+  name:'Naughty List',first:3.6,cover:.82,cooldown:.96,retreat:1.05,gap:.19,
   waves:[['S','P','R','M','S','P'],['G','P','ES','R','S','EG'],['SG','R','EP','MG','S','RE'],['GM','SE','SP','GR','SM','SE'],['SE','SP','SR','SG','SM']],
   tips:['','Watch Grandma’s arm!','Duck late to block both!','Faster volleys!','Santa’s last stand!'],
   tuning:[[2.15,1.26,.195,.40],[1.78,1.11,.16,.45],[1.45,1.02,.137,.49],[1.2,.95,.12,.52],[1.03,.92,.105,.54]]
  },
  apocalypse:{
-  name:'Christmas Apocalypse',first:2.3,cover:.53,cooldown:1.04,retreat:.82,gap:.10,
+  name:'Christmas Apocalypse',first:2.3,cover:.63,cooldown:.94,retreat:.82,gap:.10,
   waves:[['S','GR','P','SM'],['EM','SP','RG','SE'],['SR','EMG','GP','SER'],['SMR','SGE','SPR','SGM'],['SE','SP','SR','SG','SM']],
   tips:['','Watch the rival elf!','Three at once!','Time your ducks!','Santa’s last stand!'],
   tuning:[[1.4,1.04,.145,.49],[1.2,.96,.13,.52],[1.06,.91,.11,.54],[.96,.85,.095,.55],[.9,.79,.085,.56]]
@@ -160,8 +160,8 @@ audioIcon();
 $('toggle').onclick=document.querySelector('.sound').onclick=()=>{sound=!sound;wake();audioIcon();if(sound)voices.warm();chime(990)};
 function setState(s){
  voices.transition(s);
- state=s;aim=null;soundtrack.prepare();soundtrack.step();
- $('cast').hidden=s!=='cast';
+ state=s;aim=null;queuedDuck=false;soundtrack.prepare();soundtrack.step();
+ $('cast').hidden=s!=='cast';$('tutorial').hidden=s!=='tutorial';
  $('bonus').hidden=s!=='end'||!voices.bonus;
  $('voiceSettings').hidden=s!=='pause';
  $('levels').hidden=s!=='choose';$('home').hidden=s!=='home';$('pause').hidden=s!=='game';
@@ -175,14 +175,14 @@ function start(){
 function nextRound(){
  level++;finale=null;roundWaves=buildWaves();voices.prepareRound();soundtrack.prepare();foes=[];shots=[];bursts=[];aim=null;
  wave=0;pending=[];previousFort=null;volleys=0;
- grace=cool=duck=reload=0;next=Infinity;
+ queuedDuck=false;grace=cool=duck=reload=0;next=Infinity;
  const [title,fightAt,duration]=introductions[level-1];
  announce('round'+level,title,duration,fightAt);
 }
 function pause(){
  if(state!=='game')return;
  setState('pause');$('heading').textContent='Time out!';
- $('message').textContent='You’re Santa’s newest '+playerRole+'.\nFlick up to throw. Tap the wall to duck.\nA raised snowball means trouble.\nThree hits end the fight.';
+ $('message').textContent='You’re Santa’s newest '+playerRole+'.\nFlick up to throw.\nTap your wall to duck when\na snowball gets close.\nThree hits end the fight.';
  if(finale)$('message').textContent=finale.impact!=null?names[finale.id]+' is out!':finale.launch==null?'Flick or tap anywhere on the field. Your finishing snowball can’t miss!':'Your finishing snowball is on its way!';
  $('again').textContent='Resume';
 }
@@ -199,13 +199,19 @@ $('play').onclick=chooseMode;
 $('change').onclick=chooseMode;
 $('back').onclick=()=>setState('home');
 for(const [id,preset] of Object.entries(modes)){
- $(id).onclick=()=>{mode=preset;start()};
+ $(id).onclick=()=>{mode=preset;if(learned)start();else showDemo(true)};
 }
 $('pause').onclick=pause;
 $('again').onclick=()=>{wake();if(state==='pause')setState('game');else start()};
 $('menu').onclick=()=>setState('home');
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='cast')$('leaveCast').click();else pause()}soundtrack.step()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state==='cast')$('leaveCast').click();else if(state==='choose')setState('home');else if(state==='pause')setState('game');else pause()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state==='tutorial')finishDemo();else if(state==='cast')$('leaveCast').click();else if(state==='choose')setState('home');else if(state==='pause')setState('game');else pause()}});
+// A tap just before recovery ends is queued once. A flick cancels it.
+let queuedDuck=false;
+function takeCover(){
+ queuedDuck=false;
+ duck=time+mode.cover;cool=time+mode.cooldown;chime(170,.055,.16);
+}
 function spawnWave(){
  const group=pending.length?pending.splice(0):[...roundWaves[wave++]];
  const first=level===1&&volleys===0;
@@ -243,6 +249,7 @@ function tick(dt){
   }
   return;
  }
+ if(queuedDuck&&time>=cool)takeCover();
  foes=foes.filter(a=>a.down==null||time<a.down+.27);
  // Resolve every airborne snowball, even when the last target is already down.
  if(!foes.length&&!shots.some(s=>s.from)){
@@ -263,6 +270,10 @@ function tick(dt){
  shots=shots.filter(s=>{
    if(time<s.start+s.dur)return true;
    if(s.from){
+     // A tap lands on lift, but the finger may already be down at impact.
+     // Allow up to 120 ms to distinguish that tap from a deliberate flick.
+     if(time>=duck&&aim&&aim.began<=s.start+s.dur&&time-aim.began<.12&&
+        (!aim.pointer||Math.hypot(aim.pointer.x-aim.x,aim.pointer.y-aim.y)<22))return true;
      if(time<duck){
       voices.offer('blocked',s.from.id);
      splash(270,530,160,'Blocked!');chime(350)}
@@ -308,7 +319,7 @@ canvas.onpointerdown=e=>{
  if(state!=='game'||announcement||modalAt!=null||aim||e.button!==0)return;
  const p=pos(e);
  if(finale||p.y>665){
-  canvas.setPointerCapture(e.pointerId);aim={...p,id:e.pointerId};
+  canvas.setPointerCapture(e.pointerId);aim={...p,id:e.pointerId,began:time};
  }
 };
 canvas.onpointermove=e=>{
@@ -321,12 +332,13 @@ canvas.onpointerup=e=>{
  const p=pos(e),line=target(p),movement=Math.hypot(aim.x-p.x,aim.y-p.y);
  aim=null;
  if(line&&movement>23&&time>=reload&&time>=duck){
-  showHint=false;reload=time+rule().reload;
+  queuedDuck=false;showHint=false;reload=time+rule().reload;
   if(foes.some(f=>f.id==='E'&&f.down==null))voices.offer('player_throw','E');
   shots.push({...line,sawSnowman:foes.some(f=>f.id==='M'&&f.down==null),x:270,y:815,start:time,dur:.18+(825-line.ty)*.00027});
   chime(550,.04,.17,0,130);
- }else if(movement<22&&time>=cool){
-  duck=time+mode.cover;cool=time+mode.cooldown;chime(170,.055,.16);
+ }else if(movement<22){
+  if(time>=cool)takeCover();
+  else if(cool-time<=.08)queuedDuck=true;
  }
 };
 function label(text,x,y,size,color='#fff8e8'){
@@ -348,20 +360,20 @@ function hud(){
  plate(181,9,178,68,'#05193c',g);label('SCORE',270,24,15,'#ffe3a1');label(points.toLocaleString('en-US'),270,52,35);
  plate(204,69,132,29,'#0952a7','#6bb4ed');label('ROUND '+level,270,83,18);
 }
-function character(a){
+function character(a,now=time){
  const f=a.f,w=.81*f.w;
- let t=clamp((time-a.born)/.26)*(a.down==null?1:1-clamp((time-a.down)/.24));
- const pose=a.threw?'throw':time>a.fire-.70?'windup':'peek';
+ let t=clamp((now-a.born)/.26)*(a.down==null?1:1-clamp((now-a.down)/.24));
+ const pose=a.threw?'throw':now>a.fire-.70?'windup':'peek';
  ctx.save();ctx.beginPath();ctx.rect(f.x-w/2,f.y-1.4*f.w,w,1.28*f.w);ctx.clip();
  const y=f.y-f.w*.50+w*(1-t);
  stamp(a.who+'-'+pose,f.x,y,w);
  ctx.restore();
 }
-function drawFort(f){
+function drawFort(f,actors=foes,now=time){
  const s=ctx.createRadialGradient(f.x-12,f.y-8,0,f.x-12,f.y-8,f.w*.55);s.addColorStop(0,'#26366bbf');s.addColorStop(1,'#24388200');
  ctx.save();ctx.translate(0,f.y*.71);ctx.scale(1,.29);ctx.fillStyle=s;
  ctx.fillRect(f.x-f.w,f.y-f.w,f.w*2,f.w*2);ctx.restore();
- for(const a of foes)if(a.f===f)character(a);
+ for(const a of actors)if(a.f===f)character(a,now);
  stamp('fort',f.x,f.y-f.w*.173,f.w,f.w*.367);
 }
 function pathPoint(s,t){
@@ -375,8 +387,8 @@ function line(s){
  for(let i=1;i<=12;i++)dot(...pathPoint(src,i/13),7.5-.4*i,'#f2ffff');
  ctx.restore();
 }
-function drawShot(s){
- const t=clamp((time-s.start)/s.dur);
+function drawShot(s,now=time){
+ const t=clamp((now-s.start)/s.dur);
  const r=s.from?24+106*t*t:25+95*(1-t)**3;
  ctx.save();ctx.shadowColor=s.from?'#273c92':'#51cfff';ctx.shadowBlur=12;
  for(let k=1;k<=9;k++)dot(...pathPoint(s,Math.max(0,t-k*.008)),r*(.23-k*.02),'#ffffffa0');
@@ -385,12 +397,121 @@ function drawShot(s){
 function snow(){
  for(const [x,y,r] of flakes)dot((x+8*Math.sin(clock+x)+540)%540,(y+clock*19*r)%960,r,'#ffffffaf');
 }
+function drawPlayer(hide,release,remaining){
+ const wallY=677-235*hide;
+ stamp('cover',270,wallY+182,870,364);
+
+ const h=release?261:246;
+ ctx.save();if(!release){
+ ctx.shadowColor='#76faff';ctx.shadowBlur=26;
+ }
+ stamp(release?'release':'ready',270,964-h/2+hide*247+(release?12*Math.sin(remaining*Math.PI):0),446,h);
+ ctx.restore();
+}
+// Run the lesson on its own clock, without starting the match or the announcer.
+const demoKey='snowball-tutorial-v1',swapAt=3.45,demoLength=7.6;
+let learned=false,demoAge=0,demoStartsMatch=false,stillDemo=false;
+try{learned=localStorage.getItem(demoKey)==='1'}catch{}
+function showDemo(playAfter){
+ wake();demoAge=0;demoStartsMatch=playAfter;
+ stillDemo=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
+ setState('tutorial');
+ $('skipDemo').textContent=playAfter?'Skip ›':'Done';
+ describeDemo(false);
+}
+function describeDemo(ducking){
+ $('demoStep').textContent=ducking?'2 OF 2':'1 OF 2';
+ $('demoTitle').textContent=ducking?'Tap to duck':'Flick to throw';
+ $('demoTip').textContent=ducking?'Tap the wall as the ball gets close.':'Flick your snowball toward Santa.';
+}
+function advanceDemo(dt){
+ const before=demoAge;
+ demoAge+=dt;
+ if(before<swapAt&&demoAge>=swapAt)describeDemo(true);
+ if(demoAge>=demoLength)finishDemo();
+}
+function finishDemo(){
+ if(state!=='tutorial')return;
+ learned=true;
+ try{localStorage.setItem(demoKey,'1')}catch{}
+ if(demoStartsMatch)start();else chooseMode();
+}
+$('skipDemo').onclick=finishDemo;
+$('how').onclick=()=>showDemo(false);
+function demoFinger(x,y,press,alpha,angle){
+ ctx.save();ctx.globalAlpha=alpha;
+ ctx.translate(x,y);ctx.rotate(angle);ctx.scale(1-.15*press,1-.15*press);
+ ctx.shadowBlur=12;ctx.shadowColor='#06204d99';ctx.shadowOffsetY=5;
+ ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#04224b';
+ const hand=new Path2D('M-11 52 L-11 2 C-11 -15 11 -15 11 2 L11 31 Q21 23 28 35 Q40 30 46 42 Q62 39 63 56 L61 76 Q60 85 53 97 L8 97 Q-4 87 -14 72 L-32 51 Q-39 37 -25 39 Q-20 40 -11 52Z');
+ const ink=ctx.createLinearGradient(24,0,12,94);
+ ink.addColorStop(0,'white');ink.addColorStop(.65,'#f4faff');ink.addColorStop(1,'#90c4ff');
+ ctx.fillStyle=ink;ctx.fill(hand);ctx.stroke(hand);
+ ctx.shadowColor='transparent';ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#7aaadd';
+ ctx.stroke(new Path2D('M11 31 V46 M28 35 V49 M46 42 V54'));
+ plate(4,89,54,21,'#d51b2d','#061d45');
+ ctx.restore();
+}
+function tapRing(x,y,pulse){
+ ctx.save();ctx.lineWidth=5;ctx.strokeStyle='#ffd241';ctx.shadowColor='#153478';ctx.shadowBlur=6;
+ ctx.beginPath();ctx.arc(x,y,32+6*pulse,0,2*Math.PI);ctx.stroke();
+ ctx.globalAlpha=1-pulse;ctx.strokeStyle='white';ctx.lineWidth=4;
+ ctx.beginPath();ctx.arc(x,y,39+24*pulse,0,2*Math.PI);ctx.stroke();ctx.restore();
+}
+function drawDemo(){
+ const evade=demoAge>=swapAt;
+ const t=stillDemo?(evade?1.68:1.45):demoAge-(evade?swapAt:0);
+ const f={x:evade?155:375,y:504,w:238,cy:386};
+ const actor={f,who:evade?'penguin':'santa',born:stillDemo?-1:0,
+  fire:evade?1.09:5,threw:evade&&t>=1.09,down:evade?null:2.34};
+ const shot=evade?{x:f.x,y:f.cy,tx:270,ty:825,from:actor,start:1.09,dur:1.47}:
+  {x:270,y:815,tx:f.x,ty:f.cy,start:1.85,dur:.49};
+ drawFort(f,[actor],t);
+ if(!stillDemo)snow();
+ const hide=evade?clamp((t-2.02)/.14)*clamp((3.19-t)/.14):0;
+ const release=!evade&&t>=1.85&&t<2.35;
+ drawPlayer(hide,release,(2.35-t)/.5);
+ if(t>=shot.start&&t<shot.start+shot.dur){
+  if(evade&&hide>0){
+   // Follow the incoming snowball up past Gary's lowered viewpoint.
+   const q=clamp((t-2.02)/.54);
+   const [x,y]=pathPoint(shot,(t-1.09)/1.47);
+   stamp('ball',x+q*q*70,y-977*q*q,66+q*154);
+  }else drawShot(shot,t);
+ }
+ if(!evade&&t<1.96){
+  const q=clamp((t-.84)/1.01),p=q*q;
+  const x=270+74*p,y=810-302*p;
+  line({tx:344,ty:508});
+  ctx.save();ctx.translate(344,508);ctx.rotate(.24);
+  ctx.fillStyle='#ffdf57';ctx.strokeStyle='#072756';ctx.lineWidth=4;ctx.lineJoin='round';
+  const arrow=new Path2D('M0 -20 L19 16 L0 9 L-19 16Z');ctx.fill(arrow);ctx.stroke(arrow);ctx.restore();
+  tapRing(270,810,stillDemo ? .5 : (t*1.5)%1);
+  demoFinger(x,y,clamp((t-.32)*6)*(1-q),clamp((1.96-t)*8),-.32);
+ }
+ if(evade&&t>.55&&t<2.18){
+  const press=stillDemo?1:clamp((t-1.77)*5);
+  tapRing(141,727,stillDemo ? .35 : (t*1.55)%1);
+  demoFinger(141,727-50*(1-press),press,clamp((t-.55)*5)*clamp((2.18-t)*7),-.32);
+ }
+ const age=t-(evade?2.56:2.34);
+ if(age>=0){
+  if(!evade&&age<.6){
+   ctx.save();ctx.globalAlpha=1-age/.6;stamp('splash',f.x,f.cy,210+age*170);ctx.restore();
+  }
+  const text=evade?'Blocked!':'Got him!';
+  plate(174,537,192,62,'#044835','#ffdf76');label(text,270,567,32);
+ }
+ $('demoTime').style.transform='scaleX('+(stillDemo?(evade?1:.5):clamp(demoAge/demoLength))+')';
+}
+
 function draw(){
  if(state==='home'){
   stamp('title',270,480,540,960);snow();return;
  }
  stamp('village',270,480,540,960);
  if(state==='choose'||state==='cast'){snow();return}
+ if(state==='tutorial'){drawDemo();return}
  if(finale){drawFinale();if(announcement)drawCall();hud();return}
  for(const f of forts)drawFort(f);
  snow();
@@ -399,15 +520,7 @@ function draw(){
  }
  for(const s of shots)if(!s.from||duck>time)drawShot(s);
  const hide=clamp((duck-time)*10)*clamp((time-duck+mode.cover)*10);
- const wallY=677-235*hide;
- stamp('cover',270,wallY+182,870,364);
- const release=reload>time;
- const h=release?261:246;
- ctx.save();if(!release){
- ctx.shadowColor='#76faff';ctx.shadowBlur=26;
- }
- stamp(release?'release':'ready',270,964-h/2+hide*247+(release?12*Math.sin((reload-time)*Math.PI/rule().reload):0),446,h);
- ctx.restore();
+ drawPlayer(hide,reload>time,(reload-time)/rule().reload);
  for(const s of shots)if(s.from&&duck<=time)drawShot(s);
  for(const b of bursts){
  const age=time-b.t;ctx.globalAlpha=clamp(1-age*1.9);stamp('splash',b.x,b.y,b.w*(.7+age*1.4));ctx.globalAlpha=1;
@@ -425,7 +538,8 @@ function loop(now){
  const dt=previous?Math.min(.05,(now-previous)/1000):0;previous=now;
  if(state!=='pause'&&state!=='end')clock+=dt;
  voices.step();
- if(state==='game')tick(dt);
+ if(state==='tutorial'&&!document.hidden)advanceDemo(dt);
+ else if(state==='game')tick(dt);
  soundtrack.step();
  if(now-lastPaint>=1000/30-1){draw();lastPaint=now}
  requestAnimationFrame(loop);

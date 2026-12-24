@@ -92,3 +92,16 @@ h1{font:italic 900 8cqw/1.05 Georgia,serif;margin:0 0 3cqw;color:#ffdf83}
 #intro video{width:100%;height:100%;object-fit:cover;display:block}
 #introPlay{position:absolute;left:21%;top:81%;width:58%;height:9.5%;font-size:9cqw}
 #introSkip{position:absolute;min-height:min(44px,13cqw);top:1.4%;right:3%;padding:2cqw 4cqw;font-size:4.4cqw;color:#fff;background:#061c42b8;border:.4cqw solid #ffcd65;border-radius:4cqw}
+
+/* Same board and touch targets as a live round. */
+.chooserLinks{gap:1.8cqw}
+.chooserLinks .link:is(#how,#back,#hear){padding:2.9cqw 3cqw;min-height:12.5cqw;background:#061d45ed;font-size:4cqw;color:#fff}
+.chooserLinks #how.link{color:#ffe698;border:.4cqw solid #ffd16d}
+.demoBar{position:absolute;top:2%;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;color:#ffdf82;font:900 3.8cqw system-ui;letter-spacing:.16em;text-shadow:0 .4cqw .7cqw #000}
+#skipDemo{border:.4cqw solid #ffd479;color:white;background:#061c42ed;border-radius:6cqw;min-height:max(44px,11cqw);padding:1cqw 5cqw;font-size:4.4cqw}
+.demoCaption{position:absolute;top:11%;left:5%;width:90%;padding:3.4cqw 1cqw 3.5cqw;text-align:center;background:linear-gradient(#0f4389fa,#061839fa);border:.6cqw solid #ffda72;border-radius:5cqw;box-shadow:0 1cqw 2cqw #02184465,inset 0 .5cqw 1cqw #76d2ff50}
+#demoStep{color:#bceaff;font:850 3.2cqw system-ui;letter-spacing:.12em}
+#demoTitle{font:italic 1000 8.6cqw/1.14 system-ui;letter-spacing:-.04em;margin:.4cqw 0 1cqw;text-shadow:0 .55cqw 0 #031537}
+#demoTip{font:700 4.2cqw/1.35 system-ui;margin:0;text-wrap:balance}
+.demoTrack{position:absolute;bottom:1.65%;left:15%;width:70%;height:1.4cqw;border-radius:2cqw;background:#041838ad;overflow:hidden}
+#demoTime{display:block;transform-origin:left center;background:#ffdb6b;height:100%}
