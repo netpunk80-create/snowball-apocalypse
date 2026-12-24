@@ -35,7 +35,7 @@ const soundtrack=(()=>{
   const enabled=sound&&!document.hidden;
   const inGame=state==='game',paused=state==='pause';
   const desired=inGame||paused?'battle':'title';
-  const audible=enabled&&!paused&&state!=='cast'&&slider>0;
+  const audible=enabled&&!introPlaying&&!paused&&state!=='cast'&&slider>0;
   if(track&&(desired!==theme||!audible)){
    offset=(ac.currentTime-track.origin)%track.node.buffer.duration;
    track.g.gain.setTargetAtTime(0,ac.currentTime,.024);

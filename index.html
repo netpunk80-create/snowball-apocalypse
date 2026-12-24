@@ -7,7 +7,7 @@
 <meta name="description" content="An RDG Interactive Christmas Special. Bring mittens.">
 <title>Snowball Apocalypse • RDG Interactive</title>
 <link rel="icon" href="./assets/ui/heart.webp">
-<link rel="stylesheet" href="./style.css?v=10">
+<link rel="stylesheet" href="./style.css?v=13">
 </head>
 <body>
 <main aria-label="Snowball Apocalypse">
@@ -72,11 +72,17 @@
 <button id="menu" class="link">Title screen</button>
 </div>
 </section>
+<section id="intro" aria-label="Intro. Gary’s first Christmas.">
+<video src="./assets/intro/gary-intro.mp4?v=2" poster="./assets/intro/poster.webp?v=1" playsinline preload="metadata"></video>
+<button id="introPlay">START</button>
+<button id="introSkip" class="link">Skip ›</button>
+</section>
 <div id="status" role="status"></div>
 </main>
+<script src="./intro.js?v=13"></script>
 <script src="./dialogue.js?v=10"></script>
 <script src="./voices.js?v=10"></script>
-<script src="./soundtrack.js?v=11"></script>
+<script src="./soundtrack.js?v=13"></script>
 <script src="./finale.js?v=11"></script>
 <script src="./game.js?v=12"></script>
 </body>
