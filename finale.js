@@ -10,7 +10,7 @@ const finishers=[
 const names={G:'Grandma',E:'Rival Elf',M:'Snowman',P:'Penguin',S:'Santa',R:'Reindeer'};
 const cueTime=()=>Math.floor(time*1000)/1000;
 function beginFinale(){
- const id=random([...new Set(roundWaves.join(''))]);
+ const id=level===5?'S':random([...new Set(roundWaves.join(''))].filter(id=>id!=='S'));
  voices.stop();
  foes=[];shots=[];bursts=[];aim=null;
  finale={id,born:cueTime(),launch:null,queued:false,impact:null,...finishers[level-1]};

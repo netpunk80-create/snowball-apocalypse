@@ -47,7 +47,7 @@ const voices=(()=>{
   if(!ac)return;
   if(!gain){gain=ac.createGain();gain.gain.value=volume;gain.connect(ac.destination)}
   if(state==='pause'||state==='game')prepareRound();
-  else preload('P');
+  else preload('SP');
  }
  function prepareRound(){
   preload(roundWaves.join(''));
@@ -144,15 +144,23 @@ const voices=(()=>{
  function flush(){
   const choices=offers.sort((a,b)=>priority[b.event]-priority[a.event]);
   offers=[];
-  if(!choices.length||state!=='game'||life<=0||active||time<readyAt||(!subtitles&&(!sound||!volume)))return;
+  if(!choices.length||state!=='game'||life<=0||active||(!subtitles&&(!sound||!volume)))return;
   if(shots.some(s=>s.from&&s.start+s.dur-time<.36))return;
   const quick=mode===modes.apocalypse||foes.some(f=>f.down==null&&!f.threw&&f.fire-time<1.25);
   for(const {event,who} of choices){
-   if(event==='enter'&&Math.random()>(who==='S'?.5:.24))continue;
-   const keys=liveKeys.filter(k=>cues[k].who===who&&cues[k].event===event&&!heard.has(k));
+   // Give Santa a clean opening and reserve "Last delivery!" for his last stand.
+   // A new round follows the finisher and its quiet lead-in, so these lines
+   // can start before the ordinary banter cooldown expires.
+   const santaEntrance=event==='enter'&&who==='S';
+   const featured=santaEntrance&&volleys===1&&({1:'SAN_03',3:'SAN_01',5:'SAN_04'})[level];
+   if(!featured&&time<readyAt)continue;
+   if(!featured&&event==='enter'&&Math.random()>(santaEntrance ? .5 : .24))continue;
+   const keys=liveKeys.filter(k=>cues[k].who===who&&cues[k].event===event&&!heard.has(k)
+    &&(k!=='SAN_04'||level===5)&&(k!=='SAN_01'||level>=3));
    const short=keys.filter(k=>cues[k].ids.length===1);
    const pairs=keys.filter(k=>cues[k].ids.length===2);
    let pool=quick?short:pairs.length&&Math.random()<.7?pairs:keys;
+   if(featured)pool=keys.filter(k=>k===featured);
    if(sound&&volume&&ac)pool=pool.filter(k=>cues[k].ids.every(id=>buffers.has(voiceClips[id][2])));
    if(!pool.length)continue;
    const key=random(pool);

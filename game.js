@@ -33,25 +33,26 @@ const forts=[
  [103,565,213,'left'],[407,644,246,'right']
 ].map(([x,y,w,lane])=>({x,y,w,lane,cy:y-w*.45}));
 // Each entry is one simultaneous wave. Locations change on every appearance.
-// Introduce all three new faces by round two and save Santa for the finale.
+// Reserve Santa's places explicitly. He opens the fight, returns in every
+// round and faces the last finisher. The other slots rotate among survivors.
 const modes={
  nice:{
   name:'Nice List',first:4.5,cover:.85,cooldown:1.12,retreat:1.5,gap:.27,
-  waves:[['P','R','M'],['G','P','E','R'],['M','G','R','E','P'],['G','M','E','P','G','R'],['M','E','R','G','S']],
-  tips:['','Watch Grandma’s arm!','Watch for snowballs!','Here comes more snow!','Santa’s joining in!'],
+  waves:[['S','P','R','M','S','P'],['G','E','S','R','P','E','S','G'],['S','G','R','E','P','M','S','E','G','R'],['G','S','M','E','S','P','G','S','R','M','S','E'],['S','E','S','P','S','R','S','G','S','M']],
+  tips:['','Watch Grandma’s arm!','Watch for snowballs!','Here comes more snow!','Santa’s last stand!'],
   // Throw delay, flight time, aim tolerance (radians), player reload.
   tuning:[[3.1,1.45,.245,.34],[2.9,1.38,.235,.34],[2.65,1.32,.23,.34],[2.45,1.25,.225,.34],[2.2,1.2,.225,.34]]
  },
  naughty:{
   name:'Naughty List',first:3.6,cover:.68,cooldown:1.05,retreat:1.05,gap:.19,
-  waves:[['P','R','M'],['G','P','ER'],['MG','R','EP'],['GM','RE','GP'],['ME','SPG']],
-  tips:['','Watch Grandma’s arm!','Duck late to block both!','Faster volleys!','Santa’s joining in!'],
+  waves:[['S','P','R','M','S','P'],['G','P','ES','R','S','EG'],['SG','R','EP','MG','S','RE'],['GM','SE','SP','GR','SM','SE'],['SE','SP','SR','SG','SM']],
+  tips:['','Watch Grandma’s arm!','Duck late to block both!','Faster volleys!','Santa’s last stand!'],
   tuning:[[2.15,1.26,.195,.40],[1.78,1.11,.16,.45],[1.45,1.02,.137,.49],[1.2,.95,.12,.52],[1.03,.92,.105,.54]]
  },
  apocalypse:{
   name:'Christmas Apocalypse',first:2.3,cover:.53,cooldown:1.04,retreat:.82,gap:.10,
-  waves:[['P','GR'],['EM','PG'],['RG','EMG'],['MER','GPE'],['EM','SPG']],
-  tips:['','Watch the rival elf!','Three at once!','Time your ducks!','Santa’s joining in!'],
+  waves:[['S','GR','P','SM'],['EM','SP','RG','SE'],['SR','EMG','GP','SER'],['SMR','SGE','SPR','SGM'],['SE','SP','SR','SG','SM']],
+  tips:['','Watch the rival elf!','Three at once!','Time your ducks!','Santa’s last stand!'],
   tuning:[[1.4,1.04,.145,.49],[1.2,.96,.13,.52],[1.06,.91,.11,.54],[.96,.85,.095,.55],[.9,.79,.085,.56]]
  }
 };
@@ -62,27 +63,27 @@ let mode=modes.naughty;
 const rule=()=>mode.rules[level-1];
 let roundWaves=[],finale=null;
 const eliminated=new Set();
-// Play each schedule twice. Replace retired opponents without putting the
-// same character at two forts, splitting volleys when the cast gets small.
+// Fill retired slots with the least-used available opponent. Avoid repeating
+// the last target in single-file play or duplicating anyone in a volley.
 function buildWaves(){
- const pool=Object.keys(roster).filter(id=>!eliminated.has(id)&&(id!=='S'||level===5));
+ const pool=[...new Set(mode.waves[level-1].join(''))].filter(id=>id!=='S'&&!eliminated.has(id));
  const uses=Object.fromEntries(pool.map(id=>[id,0]));
- const waves=[];
- const schedule=mode.waves[level-1];
- for(const group of [...schedule,...schedule]){
+ let previous='';
+ return mode.waves[level-1].map(group=>{
   let wave='';
   for(let id of group){
-   if(wave.length===pool.length){waves.push(wave);wave=''}
-   if(!pool.includes(id)||wave.includes(id)){
-    const options=pool.filter(x=>!wave.includes(x));
+   if(id!=='S'){
+    const available=pool.filter(x=>!wave.includes(x));
+    const options=available.filter(x=>group.length>1||x!==previous);
     const min=Math.min(...options.map(x=>uses[x]));
-    id=random(options.filter(x=>uses[x]===min));
+    const least=options.filter(x=>uses[x]===min);
+    if(!least.includes(id))id=random(least);
+    uses[id]++;
    }
-   uses[id]++;wave+=id;
+   wave+=id;previous=id;
   }
-  waves.push(wave);
- }
- return waves;
+  return wave;
+ });
 }
 let wave,pending=[],previousFort,volleys=0;
 const playerRole='elf';
@@ -169,7 +170,7 @@ function spawnWave(){
   const f=first?forts[2]:random(options.length?options:choices);
   used.add(f.lane);
   previousFort=f;
-  const fire=time+delay+offset;
+  const fire=time+delay+(first?0:offset);
   voices.offer('enter',id);
   foes.push({id,who,f,born:time,fire,threw:false});
  }
